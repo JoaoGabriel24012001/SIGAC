@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — Discente</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+</head>
+<body>
+
+<header>
+    <nav class="navbar">
+        <span class="navbar-marca">IFBA — Atividades Complementares</span>
+        <div class="navbar-usuario">
+            <span th:text="${discente.nome}">Nome do discente</span>
+            <a th:href="@{/discente/logout}" class="btn btn-secundario btn-sm">Sair</a>
+        </div>
+    </nav>
+</header>
+
+<main class="container">
+
+    <section class="boas-vindas">
+        <h2>Olá, <span th:text="${discente.nome}">Discente</span></h2>
+        <p>
+            Barema: <strong th:text="${barema.nome}">PPC</strong> &mdash;
+            Carga horária exigida: <strong th:text="${barema.horasTotaisExigidas}">0</strong>h
+        </p>
+    </section>
+
+    <section class="cards-acoes">
+
+        <div class="card">
+            <h3>Minhas atividades</h3>
+            <p>Registre e acompanhe suas atividades complementares.</p>
+            <a th:href="@{/discente/atividades}" class="btn btn-primario">Ver atividades</a>
+        </div>
+
+        <div class="card">
+            <h3>Submissões</h3>
+            <p>Envie suas atividades para análise da coordenação.</p>
+            <a th:href="@{/discente/submissoes}" class="btn btn-primario">Ver submissões</a>
+        </div>
+
+        <div class="card">
+            <h3>Meu perfil</h3>
+            <p>Gerencie seus dados cadastrais.</p>
+            <a th:href="@{/discente/perfil}" class="btn btn-secundario">Ver perfil</a>
+        </div>
+
+    </section>
+
+</main>
+
+<footer>
+    <p>IFBA Campus Vitória da Conquista &mdash; Bacharelado em Sistemas de Informação</p>
+</footer>
+
+</body>
+</html>
