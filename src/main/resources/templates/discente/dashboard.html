@@ -14,7 +14,10 @@
         <span class="navbar-marca">IFBA — Atividades Complementares</span>
         <div class="navbar-usuario">
             <span th:text="${discente.nome}">Nome do discente</span>
-            <a th:href="@{/discente/logout}" class="btn btn-secundario btn-sm">Sair</a>
+            <form th:action="@{/discente/logout}" method="post" style="display:inline">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button type="submit" class="btn btn-secundario btn-sm">Sair</button>
+            </form>
         </div>
     </nav>
 </header>

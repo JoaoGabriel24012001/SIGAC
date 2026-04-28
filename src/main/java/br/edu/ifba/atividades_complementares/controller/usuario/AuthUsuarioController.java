@@ -1,4 +1,4 @@
-package br.edu.ifba.atividades_complementares.controller.funcionario;
+package br.edu.ifba.atividades_complementares.controller.usuario;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -6,8 +6,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 public class AuthUsuarioController {
 
-    @GetMapping("/login/funcionario")
+    @GetMapping("/login/usuario")
     public String exibirLoginUsuario() {
-        return "auth/login-funcionario";
+        return "auth/login-usuario";
     }
 }

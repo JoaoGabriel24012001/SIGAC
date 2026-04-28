@@ -1,4 +1,4 @@
-package br.edu.ifba.atividades_complementares.controller.funcionario;
+package br.edu.ifba.atividades_complementares.controller.usuario;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -11,7 +11,7 @@ import br.edu.ifba.atividades_complementares.service.UsuarioService;
 import lombok.RequiredArgsConstructor;
 
 @Controller
-@RequestMapping("/funcionario")
+@RequestMapping("/usuario")
 @RequiredArgsConstructor
 public class UsuarioDashboardController {
 
@@ -26,6 +26,6 @@ public class UsuarioDashboardController {
         var usuario = details.getUsuario();
         model.addAttribute("usuario", usuario);
         model.addAttribute("perfil", usuario.getPerfil().name());
-        return "funcionario/dashboard";
+        return "usuario/dashboard";
     }
 }

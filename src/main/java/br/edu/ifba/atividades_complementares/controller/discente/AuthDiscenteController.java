@@ -21,6 +21,11 @@ public class AuthDiscenteController {
     private final DiscenteService discenteService;
     private final BaremaRepository baremaRepository;
 
+    @GetMapping("/")
+    public String home() {
+        return "redirect:/login/discente";
+    }
+
     @GetMapping("/login/discente")
     public String exibirLoginDiscente() {
         return "auth/login-discente";

@@ -26,8 +26,6 @@ public class DiscenteDashboardController {
         var discente = details.getDiscente();
         model.addAttribute("discente", discente);
         model.addAttribute("barema", discente.getBarema());
-        System.out.println(">>> Discente: " + discente);
-        System.out.println(">>> Nome: " + (discente != null ? discente.getNome() : "NULL"));
         return "discente/dashboard";
     }
 }

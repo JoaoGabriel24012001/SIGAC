@@ -2,6 +2,9 @@ package br.edu.ifba.atividades_complementares.model;
 
 import br.edu.ifba.atividades_complementares.model.base.BaseEntity;
 import br.edu.ifba.atividades_complementares.model.enums.PerfilUsuario;
+import org.hibernate.annotations.JdbcType;
+import org.hibernate.dialect.type.PostgreSQLEnumJdbcType;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -38,6 +41,7 @@ public class Usuario extends BaseEntity {
     private String telefone;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @JdbcType(PostgreSQLEnumJdbcType.class)
+    @Column(nullable = false)
     private PerfilUsuario perfil;
 }

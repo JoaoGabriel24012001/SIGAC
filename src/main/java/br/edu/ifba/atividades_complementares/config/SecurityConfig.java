@@ -6,6 +6,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -18,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 @RequiredArgsConstructor
 public class SecurityConfig {
 
@@ -29,45 +31,38 @@ public class SecurityConfig {
         return new BCryptPasswordEncoder(12);
     }
 
-    @Bean
-    public AuthenticationManager authenticationManager() {
-        DaoAuthenticationProvider usuarioProvider = new DaoAuthenticationProvider(usuarioUserDetailsService);
-        usuarioProvider.setPasswordEncoder(passwordEncoder());
-
-        DaoAuthenticationProvider discenteProvider = new DaoAuthenticationProvider(discenteUserDetailsService);
-        discenteProvider.setPasswordEncoder(passwordEncoder());
-
-        return new ProviderManager(usuarioProvider, discenteProvider);
-    }
-
     // -------------------------------------------------------
-    // Cadeia 1: Funcionários — rotas /funcionario/** e /login/funcionario
+    // Cadeia 1: Funcionários — rotas /usuario/** e /login/usuario
     // -------------------------------------------------------
     @Bean
     @Order(1)
-    public SecurityFilterChain funcionarioFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain usuarioFilterChain(HttpSecurity http) throws Exception {
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider(usuarioUserDetailsService);
         provider.setPasswordEncoder(passwordEncoder());
         AuthenticationManager authManager = new ProviderManager(provider);
 
         http
-            .securityMatcher("/funcionario/**", "/login/funcionario")
+            .securityMatcher("/usuario/**", "/login/usuario")
+            .authenticationProvider(provider)
             .authenticationManager(authManager)
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/login/funcionario").permitAll()
-                .requestMatchers("/funcionario/**").hasAnyRole("COORDENADOR", "AVALIADOR", "CONFERENTE")
+                .requestMatchers("/login/usuario").permitAll()
+                .requestMatchers("/usuario/**").hasAnyRole("SUPER_ADMIN","COORDENADOR", "AVALIADOR", "CONFERENTE")
             )
             .formLogin(form -> form
-                .loginPage("/login/funcionario")
-                .loginProcessingUrl("/login/funcionario")
-                .defaultSuccessUrl("/funcionario/dashboard", true)
-                .failureUrl("/login/funcionario?erro=true")
+                .loginPage("/login/usuario")
+                .loginProcessingUrl("/login/usuario")
+                .defaultSuccessUrl("/usuario/dashboard", true)
+                .failureUrl("/login/usuario?erro=true")
                 .usernameParameter("email")
                 .passwordParameter("senha")
             )
             .logout(logout -> logout
-                .logoutUrl("/funcionario/logout")
-                .logoutSuccessUrl("/login/funcionario?saiu=true")
+                .logoutUrl("/usuario/logout")
+                .logoutSuccessUrl("/login/usuario?saiu=true")
+            )
+            .exceptionHandling(ex -> ex
+                .accessDeniedPage("/erro/acesso-negado")
             );
 
         return http.build();
@@ -101,6 +96,9 @@ public class SecurityConfig {
             .logout(logout -> logout
                 .logoutUrl("/discente/logout")
                 .logoutSuccessUrl("/login/discente?saiu=true")
+            )
+            .exceptionHandling(ex -> ex
+                .accessDeniedPage("/erro/acesso-negado")
             );
 
         return http.build();
@@ -115,10 +113,11 @@ public class SecurityConfig {
         http
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/css/**", "/js/**", "/images/**").permitAll()
-                .requestMatchers("/", "/error").permitAll()
+                .requestMatchers("/", "/error", "/erro/**").permitAll()
                 .anyRequest().authenticated()
             );
 
         return http.build();
     }
+
 }
