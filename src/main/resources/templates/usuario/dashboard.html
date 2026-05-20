@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard — Discente</title>
+    <title>Dashboard — IFBA</title>
     <link rel="stylesheet" th:href="@{/css/main.css}">
 </head>
 <body>
@@ -13,46 +13,40 @@
     <nav class="navbar">
         <span class="navbar-marca">IFBA — Atividades Complementares</span>
         <div class="navbar-usuario">
-            <span th:text="${usuario.nome}">Nome do discente</span>
-            <form th:action="@{/usuario/logout}" method="post" style="display:inline">
-                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                <button type="submit" class="btn btn-secundario btn-sm">Sair</button>
-            </form>
+            <span th:text="${usuario.nome}">Usuário</span>
+            <span class="badge" th:text="${perfil}">PERFIL</span>
+            <a th:href="@{/usuario/logout}" class="btn btn-secundario btn-sm">Sair</a>
         </div>
     </nav>
 </header>
 
 <main class="container">
 
+    <div th:if="${sucesso}" class="alerta alerta-sucesso" th:text="${sucesso}"></div>
+
     <section class="boas-vindas">
-        <h2>Olá, <span th:text="${usuario.nome}">Discente</span></h2>
-        <p th:text="${usuario.perfil.name()}">Perfil</p>
+        <h2>Olá, <span th:text="${usuario.nome}">Usuário</span></h2>
+        <p>Perfil: <strong th:text="${perfil}">PERFIL</strong></p>
     </section>
 
     <section class="cards-acoes">
-
-        <div class="card">
-            <h3>Minhas atividades</h3>
-            <p>Registre e acompanhe suas atividades complementares.</p>
-            <a th:href="@{/discente/atividades}" class="btn btn-primario">Ver atividades</a>
-        </div>
-
-        <div class="card">
-            <h3>Submissões</h3>
-            <p>Envie suas atividades para análise da coordenação.</p>
-            <a th:href="@{/discente/submissoes}" class="btn btn-primario">Ver submissões</a>
-        </div>
-
-        <div class="card">
-            <h3>Meu perfil</h3>
-            <p>Gerencie seus dados cadastrais.</p>
-            <a th:href="@{/discente/perfil}" class="btn btn-secundario">Ver perfil</a>
-        </div>
 
         <div class="card" sec:authorize="hasAnyRole('SUPER_ADMIN', 'COORDENADOR')">
             <h3>Cadastrar usuário</h3>
             <p>Cadastrar novos usuários institucionais conforme seu perfil.</p>
             <a th:href="@{/usuario/cadastro}" class="btn btn-primario">Cadastrar</a>
+        </div>
+
+        <div class="card" sec:authorize="hasAnyRole('COORDENADOR', 'AVALIADOR', 'CONFERENTE')">
+            <h3>Baremas</h3>
+            <p>Visualize e gerencie os baremas de atividades complementares.</p>
+            <a th:href="@{/usuario/baremas}" class="btn btn-primario">Acessar</a>
+        </div>
+
+        <div class="card" sec:authorize="hasAnyRole('COORDENADOR', 'AVALIADOR', 'CONFERENTE')">
+            <h3>Submissões pendentes</h3>
+            <p>Analise as submissões enviadas pelos discentes.</p>
+            <a th:href="@{/usuario/submissoes}" class="btn btn-primario">Acessar</a>
         </div>
 
     </section>
