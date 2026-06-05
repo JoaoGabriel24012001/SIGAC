@@ -1,10 +1,10 @@
 package br.edu.ifba.atividades_complementares.service;
 
-import java.util.List;
-import java.util.UUID;
-
 import br.edu.ifba.atividades_complementares.dto.request.CategoriaRequest;
 import br.edu.ifba.atividades_complementares.dto.response.CategoriaResponse;
+
+import java.util.List;
+import java.util.UUID;
 
 public interface CategoriaService {
 
@@ -15,6 +15,8 @@ public interface CategoriaService {
     CategoriaResponse buscarPorId(UUID id);
 
     List<CategoriaResponse> listarTodas();
+
+    long contar();
 
     void excluir(UUID id);
 }

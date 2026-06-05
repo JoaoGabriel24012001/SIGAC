@@ -19,7 +19,7 @@ public record DiscenteResponse(
                 discente.getEmail(),
                 discente.getMatricula(),
                 discente.getTelefone(),
-                discente.getBarema().getNome()
+                discente.getBarema() != null ? discente.getBarema().getNome() : null
         );
     }
 }

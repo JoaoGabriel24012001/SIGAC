@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${modo == 'novo'} ? 'Novo Tipo de Atividade' : 'Editar Tipo de Atividade'">Tipo</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <style>
+        .opcao-vinculo { display: flex; gap: 1rem; margin-bottom: 1rem; }
+        .opcao-vinculo label { display: flex; align-items: center; gap: 0.4rem; cursor: pointer; font-size: 0.9rem; }
+        .grupo-condicional.oculto { display: none; }
+    </style>
+</head>
+<body>
+
+<header>
+    <nav class="navbar">
+        <span class="navbar-marca">IFBA — Tipos de Atividade</span>
+        <div class="navbar-usuario">
+            <a th:href="@{/usuario/tipos-atividade}" class="btn btn-secundario btn-sm">Cancelar</a>
+        </div>
+    </nav>
+</header>
+
+<main class="container">
+    <div class="auth-card" style="margin: 2rem auto; max-width: 560px;">
+
+        <div class="auth-header">
+            <h1 th:text="${modo == 'novo'} ? 'Novo tipo de atividade' : 'Editar tipo de atividade'">Tipo</h1>
+            <p style="color:#6b7280;font-size:0.88rem;">
+                O tipo deve ser vinculado a uma categoria OU subcategoria (não ambas).
+            </p>
+        </div>
+
+        <div th:if="${erro}" class="alerta alerta-erro" th:text="${erro}"></div>
+
+        <form th:action="${modo == 'novo'} ? @{/usuario/tipos-atividade} : @{/usuario/tipos-atividade/{id}(id=${itemId})}"
+              th:object="${form}"
+              method="post">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+
+            <div class="campo">
+                <label>Vincular a:</label>
+                <div class="opcao-vinculo">
+                    <label>
+                        <input type="radio" name="tipoVinculo" value="categoria"
+                               th:checked="${form.categoriaId != null or form.subcategoriaId == null}"
+                               onchange="alternarVinculo('categoria')">
+                        Categoria
+                    </label>
+                    <label>
+                        <input type="radio" name="tipoVinculo" value="subcategoria"
+                               th:checked="${form.subcategoriaId != null}"
+                               onchange="alternarVinculo('subcategoria')">
+                        Subcategoria
+                    </label>
+                </div>
+            </div>
+
+            <div class="campo grupo-condicional" id="grupo-categoria"
+                 th:classappend="${form.subcategoriaId != null} ? 'oculto'">
+                <label for="categoriaId">Categoria</label>
+                <select id="categoriaId" th:field="*{categoriaId}">
+                    <option value="">Selecione a categoria…</option>
+                    <option th:each="c : ${categorias}" th:value="${c.id}" th:text="${c.nome}">Categoria</option>
+                </select>
+                <span class="campo-erro" th:if="${#fields.hasErrors('categoriaId')}" th:errors="*{categoriaId}"></span>
+            </div>
+
+            <div class="campo grupo-condicional" id="grupo-subcategoria"
+                 th:classappend="${form.subcategoriaId == null} ? 'oculto'">
+                <label for="subcategoriaId">Subcategoria</label>
+                <select id="subcategoriaId" th:field="*{subcategoriaId}">
+                    <option value="">Selecione a subcategoria…</option>
+                    <option th:each="s : ${subcategorias}" th:value="${s.id}"
+                            th:text="${s.categoriaNome} + ' › ' + ${s.nome}">Sub</option>
+                </select>
+                <span class="campo-erro" th:if="${#fields.hasErrors('subcategoriaId')}" th:errors="*{subcategoriaId}"></span>
+            </div>
+
+            <div class="campo">
+                <label for="descricao">Descrição</label>
+                <input type="text" id="descricao" th:field="*{descricao}"
+                       placeholder="Ex: Participação em evento científico" required maxlength="255">
+                <span class="campo-erro" th:if="${#fields.hasErrors('descricao')}" th:errors="*{descricao}"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primario btn-bloco"
+                    th:text="${modo == 'novo'} ? 'Criar tipo' : 'Salvar alterações'">
+                Salvar
+            </button>
+        </form>
+
+    </div>
+</main>
+
+<script>
+    function alternarVinculo(opcao) {
+        const grupoCat = document.getElementById('grupo-categoria');
+        const grupoSub = document.getElementById('grupo-subcategoria');
+        const selectCat = document.getElementById('categoriaId');
+        const selectSub = document.getElementById('subcategoriaId');
+
+        if (opcao === 'categoria') {
+            grupoCat.classList.remove('oculto');
+            grupoSub.classList.add('oculto');
+            selectSub.value = '';
+        } else {
+            grupoSub.classList.remove('oculto');
+            grupoCat.classList.add('oculto');
+            selectCat.value = '';
+        }
+    }
+</script>
+
+</body>
+</html>

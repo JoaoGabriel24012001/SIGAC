@@ -1,0 +1,45 @@
+package br.edu.ifba.atividades_complementares.dto.response;
+
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Getter
+@Setter
+@NoArgsConstructor
+public class ResultadoImportacao {
+
+    /** Qual modelo de planilha foi detectado (1, 2 ou null em caso de falha) */
+    private Integer modeloDetectado;
+
+    /** Quantos discentes foram criados pela primeira vez */
+    private int novos = 0;
+
+    /** Quantos discentes existentes tiveram seus dados atualizados */
+    private int atualizados = 0;
+
+    /** Quantos foram ignorados por não ter alteração */
+    private int ignorados = 0;
+
+    /** Quantas linhas falharam (e o motivo) */
+    private final List<LinhaErroImportacao> erros = new ArrayList<>();
+
+    public int getTotalProcessado() {
+        return novos + atualizados + ignorados + erros.size();
+    }
+
+    public int getTotalErros() {
+        return erros.size();
+    }
+
+    public boolean isSucesso() {
+        return erros.isEmpty();
+    }
+
+    public void registrarErro(int linha, String matricula, String motivo) {
+        erros.add(new LinhaErroImportacao(linha, matricula, motivo));
+    }
+}

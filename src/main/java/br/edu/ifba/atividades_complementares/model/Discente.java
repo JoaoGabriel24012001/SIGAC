@@ -28,7 +28,7 @@ public class Discente extends BaseEntity {
     @Column(nullable = false, unique = true, length = 150)
     private String email;
 
-    @Column(name = "senha_hash", nullable = false)
+    @Column(name = "senha_hash", nullable = true)
     private String senhaHash;
 
     @Column(nullable = false, unique = true, length = 30)
@@ -38,6 +38,6 @@ public class Discente extends BaseEntity {
     private String telefone;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "barema_id", nullable = false)
+    @JoinColumn(name = "barema_id", nullable = true)
     private Barema barema;
 }

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resultado da Importação — IFBA</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <style>
+        .resumo { background: #fff; border: 1px solid #e2e5ea; border-radius: 8px; padding: 1.25rem; margin-bottom: 1.5rem; }
+        .resumo-modelo { color: #6b7280; font-size: 0.85rem; margin-bottom: 0.75rem; }
+        .resumo-modelo strong { color: #1a3a6b; }
+        .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.85rem; }
+        .card-num { padding: 1rem; border-radius: 8px; text-align: center; }
+        .card-num .v { font-size: 1.8rem; font-weight: 700; line-height: 1; margin-bottom: 0.25rem; }
+        .card-num .l { font-size: 0.82rem; font-weight: 500; }
+        .card-num.novos { background: #dcfce7; color: #166534; }
+        .card-num.atualizados { background: #dbeafe; color: #1e40af; }
+        .card-num.ignorados { background: #f3f4f6; color: #4b5563; }
+        .card-num.erros { background: #fee2e2; color: #991b1b; }
+        .erros-bloco { background: #fff; border: 1px solid #fecaca; border-radius: 8px; overflow: hidden; }
+        .erros-bloco h3 { background: #fef2f2; padding: 0.75rem 1.1rem; color: #991b1b; font-size: 0.9rem; font-weight: 600; border-bottom: 1px solid #fecaca; margin: 0; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+        th { padding: 0.65rem 1rem; text-align: left; font-weight: 500; color: #6b7280; font-size: 0.78rem; background: #fafafa; border-bottom: 1px solid #e2e5ea; }
+        td { padding: 0.65rem 1rem; border-bottom: 1px solid #f3f4f6; color: #1f2937; }
+        tr:last-child td { border-bottom: none; }
+        .sucesso-bloco { background: #dcfce7; border: 1px solid #86efac; border-radius: 8px; padding: 1rem 1.2rem; color: #166534; }
+        .acoes { margin-top: 1.5rem; display: flex; gap: 0.5rem; }
+    </style>
+</head>
+<body>
+
+<header>
+    <nav class="navbar">
+        <span class="navbar-marca">IFBA — Resultado da Importação</span>
+        <div class="navbar-usuario">
+            <a th:href="@{/usuario/dashboard}" class="btn btn-secundario btn-sm">Voltar ao painel</a>
+            <a th:href="@{/usuario/logout}" class="btn btn-secundario btn-sm">Sair</a>
+        </div>
+    </nav>
+</header>
+
+<main class="container">
+
+    <div style="margin-bottom: 1.5rem;">
+        <h2 style="color:#1a3a6b;">Resultado da importação</h2>
+        <p style="color:#6b7280; font-size: 0.9rem;">Confira abaixo o que aconteceu com cada linha da planilha.</p>
+    </div>
+
+    <div class="resumo">
+        <div class="resumo-modelo">
+            Modelo de planilha identificado: <strong th:text="'Modelo ' + ${resultado.modeloDetectado}">Modelo 1</strong>
+            · Total de linhas processadas: <strong th:text="${resultado.totalProcessado}">0</strong>
+        </div>
+        <div class="cards">
+            <div class="card-num novos">
+                <div class="v" th:text="${resultado.novos}">0</div>
+                <div class="l">Novos discentes</div>
+            </div>
+            <div class="card-num atualizados">
+                <div class="v" th:text="${resultado.atualizados}">0</div>
+                <div class="l">Atualizados</div>
+            </div>
+            <div class="card-num ignorados">
+                <div class="v" th:text="${resultado.ignorados}">0</div>
+                <div class="l">Sem alterações</div>
+            </div>
+            <div class="card-num erros">
+                <div class="v" th:text="${resultado.totalErros}">0</div>
+                <div class="l">Erros</div>
+            </div>
+        </div>
+    </div>
+
+    <div th:if="${resultado.sucesso}" class="sucesso-bloco">
+        Importação concluída sem erros. Os discentes importados já podem completar o cadastro.
+    </div>
+
+    <div th:unless="${resultado.sucesso}" class="erros-bloco">
+        <h3>Linhas com erro</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width:80px;">Linha</th>
+                    <th style="width:160px;">Matrícula</th>
+                    <th>Motivo</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="e : ${resultado.erros}">
+                    <td th:text="${e.numeroLinha}">2</td>
+                    <td th:text="${e.matricula}">—</td>
+                    <td th:text="${e.motivo}">Motivo do erro</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="acoes">
+        <a th:href="@{/usuario/discentes/importar}" class="btn btn-primario">Nova importação</a>
+        <a th:href="@{/usuario/dashboard}" class="btn btn-secundario">Voltar ao painel</a>
+    </div>
+
+</main>
+
+</body>
+</html>

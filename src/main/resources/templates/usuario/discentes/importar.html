@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Importar Discentes — IFBA</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <style>
+        .upload-area { border: 2px dashed #cbd5e1; border-radius: 10px; padding: 2rem 1.5rem; text-align: center; background: #f9fafb; margin-bottom: 1rem; transition: border-color 0.15s, background 0.15s; }
+        .upload-area:hover { border-color: #1a3a6b; background: #f0f9ff; }
+        .upload-area input[type="file"] { display: block; margin: 0.75rem auto 0; max-width: 380px; }
+        .upload-area .icone { font-size: 2.5rem; color: #1a3a6b; margin-bottom: 0.5rem; }
+        .upload-area p { color: #4b5563; font-size: 0.9rem; margin: 0.3rem 0; }
+        .modelo-box { background: #fff; border: 1px solid #e2e5ea; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+        .modelo-box h4 { color: #1a3a6b; font-size: 0.9rem; margin-bottom: 0.5rem; font-weight: 600; }
+        .modelo-box .cols { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+        .modelo-box .col-tag { background: #eff6ff; color: #1d4ed8; padding: 0.18rem 0.55rem; border-radius: 4px; font-size: 0.78rem; }
+        .modelo-box .col-tag.obrig { background: #fef3c7; color: #92400e; font-weight: 500; }
+        .modelo-box .col-tag.ignorada { background: #f3f4f6; color: #6b7280; text-decoration: line-through; }
+        .modelo-box p { color: #6b7280; font-size: 0.8rem; margin-top: 0.5rem; }
+        .info-banner { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 0.85rem 1.1rem; margin-bottom: 1rem; font-size: 0.88rem; color: #1e40af; }
+        .info-banner strong { color: #1a3a6b; }
+    </style>
+</head>
+<body>
+
+<header>
+    <nav class="navbar">
+        <span class="navbar-marca">IFBA — Importar Discentes</span>
+        <div class="navbar-usuario">
+            <a th:href="@{/usuario/dashboard}" class="btn btn-secundario btn-sm">Voltar</a>
+            <a th:href="@{/usuario/logout}" class="btn btn-secundario btn-sm">Sair</a>
+        </div>
+    </nav>
+</header>
+
+<main class="container">
+
+    <div th:if="${erro}" class="alerta alerta-erro" th:text="${erro}"></div>
+
+    <div style="margin-bottom: 1.5rem;">
+        <h2 style="color:#1a3a6b;">Importar Discentes</h2>
+        <p style="color:#6b7280; font-size: 0.9rem;">
+            Importe um arquivo .xls ou .xlsx exportado do SUAP ou similar.
+            Discentes pré-cadastrados poderão completar o próprio cadastro definindo uma senha.
+        </p>
+    </div>
+
+    <div class="info-banner">
+        <strong>Sobre os modelos aceitos:</strong>
+        a plataforma reconhece automaticamente dois formatos de planilha.
+        A ordem das colunas pode variar — o sistema identifica cada coluna pelo nome do cabeçalho.
+    </div>
+
+    <form th:action="@{/usuario/discentes/importar}" method="post" enctype="multipart/form-data">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+
+        <div class="upload-area">
+            <div class="icone">📋</div>
+            <p><strong>Selecione o arquivo da planilha</strong></p>
+            <p>Formatos aceitos: .xls ou .xlsx (até 5 MB)</p>
+            <input type="file" name="arquivo" accept=".xls,.xlsx" required>
+        </div>
+
+        <button type="submit" class="btn btn-primario btn-bloco">Importar discentes</button>
+    </form>
+
+    <div style="margin-top: 2rem;">
+        <h3 style="color: #1a3a6b; font-size: 1rem; margin-bottom: 0.75rem;">Modelos suportados</h3>
+
+        <div class="modelo-box">
+            <h4>Modelo 1</h4>
+            <div class="cols">
+                <span class="col-tag obrig">Matrícula</span>
+                <span class="col-tag obrig">Nome</span>
+                <span class="col-tag">E-mail Acadêmico</span>
+                <span class="col-tag">E-mail Pessoal</span>
+                <span class="col-tag ignorada">Curso</span>
+                <span class="col-tag ignorada">Campus</span>
+                <span class="col-tag ignorada">Polo</span>
+                <span class="col-tag ignorada">Situação</span>
+                <span class="col-tag ignorada">Ano/Período Letivo</span>
+            </div>
+            <p>
+                <strong>Obrigatórias</strong> (amarelo) · <strong>Importadas</strong> (azul) · <strong>Ignoradas</strong> (cinza, sem campo equivalente no banco).
+                A presença de "Ano/Período Letivo" identifica este modelo.
+            </p>
+        </div>
+
+        <div class="modelo-box">
+            <h4>Modelo 2</h4>
+            <div class="cols">
+                <span class="col-tag obrig">Matrícula</span>
+                <span class="col-tag obrig">Nome</span>
+                <span class="col-tag">Email Pessoal</span>
+                <span class="col-tag ignorada">CPF</span>
+                <span class="col-tag ignorada">Curso</span>
+                <span class="col-tag ignorada">Campus</span>
+                <span class="col-tag ignorada">Matriz</span>
+                <span class="col-tag ignorada">Sexo</span>
+                <span class="col-tag ignorada">CH Total Cumprida</span>
+                <span class="col-tag ignorada">Situação no Curso</span>
+                <span class="col-tag ignorada">Situação no Último Período</span>
+                <span class="col-tag ignorada">Situação no Período</span>
+            </div>
+            <p>A presença das colunas "CPF" e "Matriz" identifica este modelo.</p>
+        </div>
+    </div>
+
+</main>
+
+</body>
+</html>

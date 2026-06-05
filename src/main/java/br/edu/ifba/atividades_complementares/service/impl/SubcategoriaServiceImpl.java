@@ -1,21 +1,22 @@
 package br.edu.ifba.atividades_complementares.service.impl;
 
-import java.util.List;
-import java.util.UUID;
-
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import br.edu.ifba.atividades_complementares.dto.request.SubcategoriaRequest;
 import br.edu.ifba.atividades_complementares.dto.response.SubcategoriaResponse;
 import br.edu.ifba.atividades_complementares.exception.NegocioException;
 import br.edu.ifba.atividades_complementares.exception.RecursoNaoEncontradoException;
 import br.edu.ifba.atividades_complementares.model.Categoria;
 import br.edu.ifba.atividades_complementares.model.Subcategoria;
+import br.edu.ifba.atividades_complementares.repository.BaremaSubcategoriaRepository;
 import br.edu.ifba.atividades_complementares.repository.CategoriaRepository;
 import br.edu.ifba.atividades_complementares.repository.SubcategoriaRepository;
+import br.edu.ifba.atividades_complementares.repository.TipoAtividadeRepository;
 import br.edu.ifba.atividades_complementares.service.SubcategoriaService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -23,6 +24,8 @@ public class SubcategoriaServiceImpl implements SubcategoriaService {
 
     private final SubcategoriaRepository subcategoriaRepository;
     private final CategoriaRepository categoriaRepository;
+    private final TipoAtividadeRepository tipoAtividadeRepository;
+    private final BaremaSubcategoriaRepository baremaSubcategoriaRepository;
 
     @Override
     @Transactional
@@ -53,7 +56,6 @@ public class SubcategoriaServiceImpl implements SubcategoriaService {
                 .orElseThrow(() -> new RecursoNaoEncontradoException(
                         "Categoria", request.categoriaId().toString()));
 
-        // Valida unicidade se nome ou categoria mudaram
         boolean mudouCategoria = !sub.getCategoria().getId().equals(request.categoriaId());
         boolean mudouNome = !sub.getNome().equals(request.nome());
 
@@ -95,17 +97,32 @@ public class SubcategoriaServiceImpl implements SubcategoriaService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public long contar() {
+        return subcategoriaRepository.count();
+    }
+
+    @Override
     @Transactional
     public void excluir(UUID id) {
         if (!subcategoriaRepository.existsById(id)) {
             throw new RecursoNaoEncontradoException("Subcategoria", id.toString());
         }
-        try {
-            subcategoriaRepository.deleteById(id);
-        } catch (Exception ex) {
+
+        if (!tipoAtividadeRepository.findBySubcategoriaIdOrderByDescricaoAsc(id).isEmpty()) {
             throw new NegocioException(
-                    "Não é possível excluir esta subcategoria pois ela está sendo usada em algum barema ou tipo de atividade."
+                    "Não é possível excluir esta subcategoria pois ela possui tipos de atividade vinculados. " +
+                    "Exclua primeiro os tipos de atividade."
             );
         }
+
+        if (baremaSubcategoriaRepository.existsBySubcategoriaId(id)) {
+            throw new NegocioException(
+                    "Não é possível excluir esta subcategoria pois ela está vinculada a um ou mais baremas. " +
+                    "Remova os vínculos antes de excluir."
+            );
+        }
+
+        subcategoriaRepository.deleteById(id);
     }
 }

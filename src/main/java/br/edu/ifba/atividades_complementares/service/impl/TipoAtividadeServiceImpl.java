@@ -1,11 +1,5 @@
 package br.edu.ifba.atividades_complementares.service.impl;
 
-import java.util.List;
-import java.util.UUID;
-
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import br.edu.ifba.atividades_complementares.dto.request.TipoAtividadeRequest;
 import br.edu.ifba.atividades_complementares.dto.response.TipoAtividadeResponse;
 import br.edu.ifba.atividades_complementares.exception.NegocioException;
@@ -13,11 +7,17 @@ import br.edu.ifba.atividades_complementares.exception.RecursoNaoEncontradoExcep
 import br.edu.ifba.atividades_complementares.model.Categoria;
 import br.edu.ifba.atividades_complementares.model.Subcategoria;
 import br.edu.ifba.atividades_complementares.model.TipoAtividade;
+import br.edu.ifba.atividades_complementares.repository.BaremaTipoAtividadeRepository;
 import br.edu.ifba.atividades_complementares.repository.CategoriaRepository;
 import br.edu.ifba.atividades_complementares.repository.SubcategoriaRepository;
 import br.edu.ifba.atividades_complementares.repository.TipoAtividadeRepository;
 import br.edu.ifba.atividades_complementares.service.TipoAtividadeService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -26,6 +26,7 @@ public class TipoAtividadeServiceImpl implements TipoAtividadeService {
     private final TipoAtividadeRepository tipoAtividadeRepository;
     private final CategoriaRepository categoriaRepository;
     private final SubcategoriaRepository subcategoriaRepository;
+    private final BaremaTipoAtividadeRepository baremaTipoAtividadeRepository;
 
     @Override
     @Transactional
@@ -59,7 +60,6 @@ public class TipoAtividadeServiceImpl implements TipoAtividadeService {
 
         validarVinculoUnico(request);
 
-        // Limpa vínculos anteriores
         tipo.setCategoria(null);
         tipo.setSubcategoria(null);
 
@@ -97,23 +97,28 @@ public class TipoAtividadeServiceImpl implements TipoAtividadeService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public long contar() {
+        return tipoAtividadeRepository.count();
+    }
+
+    @Override
     @Transactional
     public void excluir(UUID id) {
         if (!tipoAtividadeRepository.existsById(id)) {
             throw new RecursoNaoEncontradoException("Tipo de atividade", id.toString());
         }
-        try {
-            tipoAtividadeRepository.deleteById(id);
-        } catch (Exception ex) {
+
+        if (baremaTipoAtividadeRepository.existsByTipoAtividadeId(id)) {
             throw new NegocioException(
-                    "Não é possível excluir este tipo de atividade pois ele está sendo usado em algum barema."
+                    "Não é possível excluir este tipo de atividade pois ele está vinculado a um ou mais baremas. " +
+                    "Remova os vínculos antes de excluir."
             );
         }
+
+        tipoAtividadeRepository.deleteById(id);
     }
 
-    /**
-     * Garante a regra de negócio: exatamente um dos dois IDs deve estar preenchido.
-     */
     private void validarVinculoUnico(TipoAtividadeRequest request) {
         boolean temCategoria = request.categoriaId() != null;
         boolean temSubcategoria = request.subcategoriaId() != null;

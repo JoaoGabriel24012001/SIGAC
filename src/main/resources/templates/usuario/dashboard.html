@@ -44,6 +44,12 @@
         </div>
 
         <div class="card" sec:authorize="hasAnyRole('COORDENADOR', 'AVALIADOR', 'CONFERENTE')">
+            <h3>Discentes</h3>
+            <p>Consulte os discentes cadastrados e importe planilhas de pré-cadastro.</p>
+            <a th:href="@{/usuario/discentes}" class="btn btn-primario">Acessar</a>
+        </div>
+
+        <div class="card" sec:authorize="hasAnyRole('COORDENADOR', 'AVALIADOR', 'CONFERENTE')">
             <h3>Submissões pendentes</h3>
             <p>Analise as submissões enviadas pelos discentes.</p>
             <a th:href="@{/usuario/submissoes}" class="btn btn-primario">Acessar</a>

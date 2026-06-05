@@ -1,10 +1,10 @@
 package br.edu.ifba.atividades_complementares.service;
 
-import java.util.List;
-import java.util.UUID;
-
 import br.edu.ifba.atividades_complementares.dto.request.UnidadeTipoAtividadeRequest;
 import br.edu.ifba.atividades_complementares.dto.response.UnidadeTipoAtividadeResponse;
+
+import java.util.List;
+import java.util.UUID;
 
 public interface UnidadeTipoAtividadeService {
 
@@ -15,6 +15,8 @@ public interface UnidadeTipoAtividadeService {
     UnidadeTipoAtividadeResponse buscarPorId(UUID id);
 
     List<UnidadeTipoAtividadeResponse> listarTodas();
+
+    long contar();
 
     void excluir(UUID id);
 }

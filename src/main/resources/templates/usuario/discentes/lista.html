@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Discentes — IFBA</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <style>
+        .topo-pagina { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; gap: 1rem; flex-wrap: wrap; }
+        .busca-form { display: flex; gap: 0.5rem; margin-bottom: 1.25rem; }
+        .busca-form input { flex: 1; padding: 0.55rem 0.85rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.9rem; }
+        .busca-form input:focus { outline: none; border-color: #1a3a6b; box-shadow: 0 0 0 2px rgba(26,58,107,0.12); }
+        .tabela { width: 100%; background: #fff; border: 1px solid #e2e5ea; border-radius: 8px; overflow: hidden; border-collapse: collapse; }
+        .tabela th { background: #f9fafb; padding: 0.8rem 1rem; text-align: left; font-size: 0.82rem; font-weight: 600; color: #374151; border-bottom: 1px solid #e2e5ea; }
+        .tabela td { padding: 0.8rem 1rem; font-size: 0.88rem; color: #1f2937; border-bottom: 1px solid #f3f4f6; }
+        .tabela tr:last-child td { border-bottom: none; }
+        .tabela tr:hover { background: #f9fafb; }
+        .vazio { text-align: center; padding: 3rem 1rem; color: #6b7280; }
+        .badge-status { padding: 0.2rem 0.6rem; border-radius: 12px; font-size: 0.75rem; font-weight: 500; }
+        .badge-status.completo { background: #dcfce7; color: #166534; }
+        .badge-status.pendente { background: #fef3c7; color: #92400e; }
+        .text-muted { color: #9ca3af; }
+        .contador { font-size: 0.82rem; color: #6b7280; margin-bottom: 0.75rem; }
+    </style>
+</head>
+<body>
+
+<header>
+    <nav class="navbar">
+        <span class="navbar-marca">IFBA — Discentes</span>
+        <div class="navbar-usuario">
+            <a th:href="@{/usuario/dashboard}" class="btn btn-secundario btn-sm">Voltar</a>
+            <a th:href="@{/usuario/logout}" class="btn btn-secundario btn-sm">Sair</a>
+        </div>
+    </nav>
+</header>
+
+<main class="container">
+
+    <div th:if="${sucesso}" class="alerta alerta-sucesso" th:text="${sucesso}"></div>
+    <div th:if="${erro}" class="alerta alerta-erro" th:text="${erro}"></div>
+
+    <div class="topo-pagina">
+        <div>
+            <h2 style="color:#1a3a6b;">Discentes</h2>
+            <p style="color:#6b7280;font-size:0.9rem;">Consulte os discentes cadastrados e pré-cadastrados.</p>
+        </div>
+        <a th:href="@{/usuario/discentes/importar}"
+           class="btn btn-primario"
+           sec:authorize="hasRole('COORDENADOR')">Importar planilha</a>
+    </div>
+
+    <form class="busca-form" th:action="@{/usuario/discentes}" method="get">
+        <input type="text" name="q" th:value="${termo}"
+               placeholder="Buscar por nome, matrícula ou e-mail...">
+        <button type="submit" class="btn btn-primario btn-sm">Buscar</button>
+        <a th:href="@{/usuario/discentes}" class="btn btn-secundario btn-sm" th:if="${termo != null and !termo.isEmpty()}">Limpar</a>
+    </form>
+
+    <div class="contador" th:if="${!#lists.isEmpty(discentes)}">
+        <span th:text="${#lists.size(discentes)}">0</span> discente(s) encontrado(s)
+    </div>
+
+    <div th:if="${#lists.isEmpty(discentes)}" class="vazio">
+        <p th:if="${termo != null and !termo.isEmpty()}">Nenhum discente encontrado para "<span th:text="${termo}"></span>".</p>
+        <p th:unless="${termo != null and !termo.isEmpty()}">Nenhum discente cadastrado ainda.</p>
+    </div>
+
+    <table class="tabela" th:unless="${#lists.isEmpty(discentes)}">
+        <thead>
+            <tr>
+                <th>Matrícula</th>
+                <th>Nome</th>
+                <th>E-mail</th>
+                <th>Telefone</th>
+                <th>PPC / Barema</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="d : ${discentes}">
+                <td th:text="${d.matricula}">000000</td>
+                <td th:text="${d.nome}">Nome</td>
+                <td>
+                    <span th:if="${d.email}" th:text="${d.email}">email</span>
+                    <span th:unless="${d.email}" class="text-muted">—</span>
+                </td>
+                <td>
+                    <span th:if="${d.telefone}" th:text="${d.telefone}">telefone</span>
+                    <span th:unless="${d.telefone}" class="text-muted">—</span>
+                </td>
+                <td>
+                    <span th:if="${d.baremaNome}" th:text="${d.baremaNome}">PPC</span>
+                    <span th:unless="${d.baremaNome}" class="text-muted">—</span>
+                </td>
+                <td>
+                    <span th:if="${d.cadastroCompleto}" class="badge-status completo">Cadastro completo</span>
+                    <span th:unless="${d.cadastroCompleto}" class="badge-status pendente">Pré-cadastrado</span>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+</main>
+
+</body>
+</html>

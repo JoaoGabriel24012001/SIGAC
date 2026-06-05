@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${modo == 'novo'} ? 'Nova Subcategoria' : 'Editar Subcategoria'">Subcategoria</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+</head>
+<body>
+
+<header>
+    <nav class="navbar">
+        <span class="navbar-marca">IFBA — Subcategorias</span>
+        <div class="navbar-usuario">
+            <a th:href="@{/usuario/subcategorias}" class="btn btn-secundario btn-sm">Cancelar</a>
+        </div>
+    </nav>
+</header>
+
+<main class="container">
+    <div class="auth-card" style="margin: 2rem auto; max-width: 500px;">
+
+        <div class="auth-header">
+            <h1 th:text="${modo == 'novo'} ? 'Nova subcategoria' : 'Editar subcategoria'">Subcategoria</h1>
+        </div>
+
+        <div th:if="${erro}" class="alerta alerta-erro" th:text="${erro}"></div>
+
+        <form th:action="${modo == 'novo'} ? @{/usuario/subcategorias} : @{/usuario/subcategorias/{id}(id=${itemId})}"
+              th:object="${form}"
+              method="post">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+
+            <div class="campo">
+                <label for="categoriaId">Categoria pai</label>
+                <select id="categoriaId" th:field="*{categoriaId}" required>
+                    <option value="">Selecione a categoria pai…</option>
+                    <option th:each="c : ${categorias}" th:value="${c.id}" th:text="${c.nome}">Categoria</option>
+                </select>
+                <span class="campo-erro" th:if="${#fields.hasErrors('categoriaId')}" th:errors="*{categoriaId}"></span>
+            </div>
+
+            <div class="campo">
+                <label for="nome">Nome</label>
+                <input type="text" id="nome" th:field="*{nome}"
+                       placeholder="Ex: Cinema, Música, Teatro" required maxlength="150">
+                <span class="campo-erro" th:if="${#fields.hasErrors('nome')}" th:errors="*{nome}"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primario btn-bloco"
+                    th:text="${modo == 'novo'} ? 'Criar subcategoria' : 'Salvar alterações'">
+                Salvar
+            </button>
+        </form>
+
+    </div>
+</main>
+
+</body>
+</html>

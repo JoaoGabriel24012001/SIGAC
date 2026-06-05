@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unidades — IFBA</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <style>
+        .topo-pagina { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+        .tabela { width: 100%; background: #fff; border: 1px solid #e2e5ea; border-radius: 8px; overflow: hidden; border-collapse: collapse; }
+        .tabela th { background: #f9fafb; padding: 0.85rem 1rem; text-align: left; font-size: 0.85rem; font-weight: 600; color: #374151; border-bottom: 1px solid #e2e5ea; }
+        .tabela td { padding: 0.85rem 1rem; font-size: 0.9rem; color: #1f2937; border-bottom: 1px solid #f3f4f6; }
+        .tabela tr:last-child td { border-bottom: none; }
+        .tabela tr:hover { background: #f9fafb; }
+        .acoes { display: flex; gap: 0.4rem; }
+        .vazio { text-align: center; padding: 3rem 1rem; color: #6b7280; }
+        .inline-form { display: inline; }
+    </style>
+</head>
+<body>
+
+<header>
+    <nav class="navbar">
+        <span class="navbar-marca">IFBA — Unidades de Medida</span>
+        <div class="navbar-usuario">
+            <a th:href="@{/usuario/baremas}" class="btn btn-secundario btn-sm">Voltar para Baremas</a>
+            <a th:href="@{/usuario/logout}" class="btn btn-secundario btn-sm">Sair</a>
+        </div>
+    </nav>
+</header>
+
+<main class="container">
+
+    <div th:if="${sucesso}" class="alerta alerta-sucesso" th:text="${sucesso}"></div>
+    <div th:if="${erro}" class="alerta alerta-erro" th:text="${erro}"></div>
+
+    <div class="topo-pagina">
+        <div>
+            <h2 style="color:#1a3a6b;">Unidades de Medida</h2>
+            <p style="color:#6b7280;font-size:0.9rem;">Unidades reutilizáveis (horas, certificados, participações...).</p>
+        </div>
+        <a th:href="@{/usuario/unidades/novo}"
+           class="btn btn-primario"
+           sec:authorize="hasRole('COORDENADOR')">+ Nova unidade</a>
+    </div>
+
+    <div th:if="${#lists.isEmpty(itens)}" class="vazio">
+        <p>Nenhuma unidade cadastrada ainda.</p>
+        <p sec:authorize="hasRole('COORDENADOR')" style="margin-top:0.5rem;">
+            <a th:href="@{/usuario/unidades/novo}" class="btn btn-primario">Cadastrar a primeira</a>
+        </p>
+    </div>
+
+    <table class="tabela" th:unless="${#lists.isEmpty(itens)}">
+        <thead>
+            <tr>
+                <th>Descrição</th>
+                <th style="width:200px;" sec:authorize="hasRole('COORDENADOR')">Ações</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="u : ${itens}">
+                <td th:text="${u.descricao}">Unidade</td>
+                <td class="acoes" sec:authorize="hasRole('COORDENADOR')">
+                    <a th:href="@{/usuario/unidades/{id}/editar(id=${u.id})}"
+                       class="btn btn-secundario btn-sm">Editar</a>
+                    <form th:action="@{/usuario/unidades/{id}/excluir(id=${u.id})}"
+                          method="post" class="inline-form"
+                          onsubmit="return confirm('Tem certeza que deseja excluir esta unidade?');">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <button type="submit" class="btn btn-sm" style="background:#fee2e2;color:#991b1b;">Excluir</button>
+                    </form>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+</main>
+
+</body>
+</html>

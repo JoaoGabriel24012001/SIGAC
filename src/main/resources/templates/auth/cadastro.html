@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cadastro — Discente</title>
+    <title>Concluir cadastro — Discente</title>
     <link rel="stylesheet" th:href="@{/css/main.css}">
 </head>
 <body class="page-auth">
@@ -12,14 +12,27 @@
     <div class="auth-card auth-card--larga">
 
         <div class="auth-header">
-            <h1>Criar conta</h1>
-            <p>Preencha seus dados para se cadastrar</p>
+            <h1>Concluir cadastro</h1>
+            <p>Informe sua matrícula institucional para concluir seu cadastro</p>
+        </div>
+
+        <div class="alerta alerta-info" style="background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;padding:0.75rem 1rem;border-radius:6px;margin-bottom:1rem;font-size:0.88rem;">
+            Apenas discentes previamente cadastrados pela coordenação podem concluir o cadastro.
+            Se sua matrícula não for reconhecida, procure a coordenação do curso.
         </div>
 
         <div th:if="${erro}" class="alerta alerta-erro" th:text="${erro}"></div>
 
         <form th:action="@{/cadastro}" th:object="${form}" method="post">
             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+
+            <div class="campo">
+                <label for="matricula">Matrícula</label>
+                <input type="text" id="matricula" th:field="*{matricula}"
+                       placeholder="Sua matrícula IFBA" required>
+                <span class="campo-erro" th:if="${#fields.hasErrors('matricula')}"
+                      th:errors="*{matricula}"></span>
+            </div>
 
             <div class="campo">
                 <label for="nome">Nome completo</label>
@@ -35,14 +48,6 @@
                        placeholder="seu@email.com" required>
                 <span class="campo-erro" th:if="${#fields.hasErrors('email')}"
                       th:errors="*{email}"></span>
-            </div>
-
-            <div class="campo">
-                <label for="matricula">Matrícula</label>
-                <input type="text" id="matricula" th:field="*{matricula}"
-                       placeholder="Sua matrícula IFBA" required>
-                <span class="campo-erro" th:if="${#fields.hasErrors('matricula')}"
-                      th:errors="*{matricula}"></span>
             </div>
 
             <div class="campo">
@@ -83,7 +88,7 @@
             </div>
 
             <button type="submit" class="btn btn-primario btn-bloco">
-                Criar conta
+                Concluir cadastro
             </button>
         </form>
 

@@ -20,18 +20,14 @@
         .tabela input[type="number"] { width: 90px; }
         .tabela select { min-width: 120px; }
         .tabela input[type="checkbox"] { accent-color: #1a3a6b; width: 18px; height: 18px; cursor: pointer; }
-        .form-inline { display: flex; gap: 0.5rem; align-items: flex-end; padding: 0.9rem 1.2rem; background: #f9fafb; border-top: 1px solid #e2e5ea; flex-wrap: wrap; }
-        .form-inline input, .form-inline select { padding: 0.45rem 0.75rem; border: 1px solid #d1d5db; border-radius: 6px; font-size: 0.88rem; color: #1f2937; flex: 1; min-width: 180px; }
-        .form-inline input:focus, .form-inline select:focus { outline: none; border-color: #1a3a6b; }
-        .vazio-secao { padding: 1.5rem 1.2rem; color: #9ca3af; font-size: 0.88rem; text-align: center; }
+        .vazio-secao { padding: 2rem 1.2rem; color: #9ca3af; font-size: 0.88rem; text-align: center; }
+        .vazio-secao a { color: #1a3a6b; font-weight: 500; }
         .badge-categoria { background: #eff6ff; color: #1d4ed8; padding: 0.2rem 0.55rem; border-radius: 4px; font-size: 0.78rem; font-weight: 500; }
         .barema-info { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 1rem 1.2rem; margin-bottom: 1.5rem; display: flex; gap: 2rem; align-items: center; flex-wrap: wrap; }
         .barema-info-item { font-size: 0.88rem; color: #1e40af; }
         .barema-info-item strong { display: block; font-size: 1rem; color: #1a3a6b; }
-        .inline-form { display: inline; }
         .acoes-vinculo { padding: 0.9rem 1.2rem; background: #f0f9ff; border-top: 1px solid #bae6fd; display: flex; justify-content: space-between; align-items: center; }
         .acoes-vinculo span { font-size: 0.82rem; color: #0c4a6e; }
-        .divisor-acoes { padding: 0.5rem 1.2rem; background: #fafafa; border-top: 1px solid #f3f4f6; font-size: 0.78rem; color: #6b7280; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
     </style>
 </head>
 <body>
@@ -67,16 +63,24 @@
         </div>
     </div>
 
-    <!-- ════════════════════════════════════════════════════════════════
-         CATEGORIAS — vínculo com o barema + CRUD
-         ════════════════════════════════════════════════════════════════ -->
+    <!-- ════════════════════════════════════════════════════════════
+         CATEGORIAS — apenas vínculo ao barema
+         ════════════════════════════════════════════════════════════ -->
     <div class="secao">
         <div class="secao-cabecalho">
             <h3>Categorias</h3>
-            <small th:text="${#lists.size(categorias)} + ' cadastrada(s)'">0 cadastradas</small>
+            <small>
+                <span th:text="${#lists.size(categorias)} + ' disponível(is)'">0 disponíveis</span>
+                &nbsp;·&nbsp;
+                <a th:href="@{/usuario/categorias}" style="color:#1a3a6b;">Gerenciar cadastros</a>
+            </small>
         </div>
 
-        <div th:if="${#lists.isEmpty(categorias)}" class="vazio-secao">Nenhuma categoria cadastrada.</div>
+        <div th:if="${#lists.isEmpty(categorias)}" class="vazio-secao">
+            Nenhuma categoria cadastrada.
+            <br>
+            <a th:href="@{/usuario/categorias/novo}" sec:authorize="hasRole('COORDENADOR')">Cadastrar a primeira</a>
+        </div>
 
         <form th:action="@{/usuario/baremas/{id}/configurar/vinculos/categorias(id=${barema.id})}"
               method="post"
@@ -89,8 +93,7 @@
                     <tr>
                         <th style="width:60px;">No barema?</th>
                         <th>Nome</th>
-                        <th style="width:140px;">Horas máximas</th>
-                        <th style="width:80px;" sec:authorize="hasRole('COORDENADOR')">Excluir</th>
+                        <th style="width:160px;">Horas máximas</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -112,17 +115,6 @@
                                    min="1"
                                    placeholder="ex: 60">
                         </td>
-                        <td sec:authorize="hasRole('COORDENADOR')">
-                            <a th:href="@{/usuario/baremas/{id}/configurar/categorias/{catId}/excluir(id=${barema.id},catId=${c.id})}"
-                               onclick="event.preventDefault(); if(confirm('Excluir categoria globalmente? Isso afeta TODOS os baremas.')) document.getElementById('del-cat-' + this.dataset.cid).submit();"
-                               th:data-cid="${c.id}"
-                               class="btn btn-sm" style="background:#fee2e2;color:#991b1b;">Excluir</a>
-                            <form th:id="|del-cat-${c.id}|"
-                                  th:action="@{/usuario/baremas/{id}/configurar/categorias/{catId}/excluir(id=${barema.id},catId=${c.id})}"
-                                  method="post" style="display:none;">
-                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                            </form>
-                        </td>
                     </tr>
                 </tbody>
             </table>
@@ -132,27 +124,26 @@
                 <button type="submit" class="btn btn-primario btn-sm">Salvar vínculos de categorias</button>
             </div>
         </form>
-
-        <div class="divisor-acoes" sec:authorize="hasRole('COORDENADOR')">Cadastrar nova categoria (global)</div>
-        <form th:action="@{/usuario/baremas/{id}/configurar/categorias(id=${barema.id})}"
-              method="post" class="form-inline"
-              sec:authorize="hasRole('COORDENADOR')">
-            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-            <input type="text" name="nome" placeholder="Nome da nova categoria" required maxlength="150">
-            <button type="submit" class="btn btn-primario btn-sm">+ Adicionar</button>
-        </form>
     </div>
 
-    <!-- ════════════════════════════════════════════════════════════════
-         SUBCATEGORIAS — vínculo com o barema + CRUD
-         ════════════════════════════════════════════════════════════════ -->
+    <!-- ════════════════════════════════════════════════════════════
+         SUBCATEGORIAS — apenas vínculo ao barema
+         ════════════════════════════════════════════════════════════ -->
     <div class="secao">
         <div class="secao-cabecalho">
             <h3>Subcategorias</h3>
-            <small th:text="${#lists.size(subcategorias)} + ' cadastrada(s)'">0 cadastradas</small>
+            <small>
+                <span th:text="${#lists.size(subcategorias)} + ' disponível(is)'">0 disponíveis</span>
+                &nbsp;·&nbsp;
+                <a th:href="@{/usuario/subcategorias}" style="color:#1a3a6b;">Gerenciar cadastros</a>
+            </small>
         </div>
 
-        <div th:if="${#lists.isEmpty(subcategorias)}" class="vazio-secao">Nenhuma subcategoria cadastrada.</div>
+        <div th:if="${#lists.isEmpty(subcategorias)}" class="vazio-secao">
+            Nenhuma subcategoria cadastrada.
+            <br>
+            <a th:href="@{/usuario/subcategorias/novo}" sec:authorize="hasRole('COORDENADOR')">Cadastrar a primeira</a>
+        </div>
 
         <form th:action="@{/usuario/baremas/{id}/configurar/vinculos/subcategorias(id=${barema.id})}"
               method="post"
@@ -166,8 +157,7 @@
                         <th style="width:60px;">No barema?</th>
                         <th>Nome</th>
                         <th>Categoria pai</th>
-                        <th style="width:140px;">Horas máximas</th>
-                        <th style="width:80px;" sec:authorize="hasRole('COORDENADOR')">Excluir</th>
+                        <th style="width:160px;">Horas máximas</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -190,17 +180,6 @@
                                    min="1"
                                    placeholder="ex: 20">
                         </td>
-                        <td sec:authorize="hasRole('COORDENADOR')">
-                            <a th:href="@{/usuario/baremas/{id}/configurar/subcategorias/{subId}/excluir(id=${barema.id},subId=${s.id})}"
-                               onclick="event.preventDefault(); if(confirm('Excluir subcategoria globalmente? Isso afeta TODOS os baremas.')) document.getElementById('del-sub-' + this.dataset.sid).submit();"
-                               th:data-sid="${s.id}"
-                               class="btn btn-sm" style="background:#fee2e2;color:#991b1b;">Excluir</a>
-                            <form th:id="|del-sub-${s.id}|"
-                                  th:action="@{/usuario/baremas/{id}/configurar/subcategorias/{subId}/excluir(id=${barema.id},subId=${s.id})}"
-                                  method="post" style="display:none;">
-                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                            </form>
-                        </td>
                     </tr>
                 </tbody>
             </table>
@@ -210,31 +189,26 @@
                 <button type="submit" class="btn btn-primario btn-sm">Salvar vínculos de subcategorias</button>
             </div>
         </form>
-
-        <div class="divisor-acoes" sec:authorize="hasRole('COORDENADOR')">Cadastrar nova subcategoria (global)</div>
-        <form th:action="@{/usuario/baremas/{id}/configurar/subcategorias(id=${barema.id})}"
-              method="post" class="form-inline"
-              sec:authorize="hasRole('COORDENADOR')">
-            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-            <select name="categoriaId" required>
-                <option value="">Selecione a categoria pai…</option>
-                <option th:each="c : ${categorias}" th:value="${c.id}" th:text="${c.nome}">Categoria</option>
-            </select>
-            <input type="text" name="nome" placeholder="Nome da nova subcategoria" required maxlength="150">
-            <button type="submit" class="btn btn-primario btn-sm">+ Adicionar</button>
-        </form>
     </div>
 
-    <!-- ════════════════════════════════════════════════════════════════
-         TIPOS DE ATIVIDADE — vínculo com o barema + CRUD
-         ════════════════════════════════════════════════════════════════ -->
+    <!-- ════════════════════════════════════════════════════════════
+         TIPOS DE ATIVIDADE — apenas vínculo ao barema
+         ════════════════════════════════════════════════════════════ -->
     <div class="secao">
         <div class="secao-cabecalho">
             <h3>Tipos de Atividade</h3>
-            <small th:text="${#lists.size(tipos)} + ' cadastrado(s)'">0 cadastrados</small>
+            <small>
+                <span th:text="${#lists.size(tipos)} + ' disponível(is)'">0 disponíveis</span>
+                &nbsp;·&nbsp;
+                <a th:href="@{/usuario/tipos-atividade}" style="color:#1a3a6b;">Gerenciar cadastros</a>
+            </small>
         </div>
 
-        <div th:if="${#lists.isEmpty(tipos)}" class="vazio-secao">Nenhum tipo de atividade cadastrado.</div>
+        <div th:if="${#lists.isEmpty(tipos)}" class="vazio-secao">
+            Nenhum tipo de atividade cadastrado.
+            <br>
+            <a th:href="@{/usuario/tipos-atividade/novo}" sec:authorize="hasRole('COORDENADOR')">Cadastrar o primeiro</a>
+        </div>
 
         <form th:action="@{/usuario/baremas/{id}/configurar/vinculos/tipos(id=${barema.id})}"
               method="post"
@@ -252,7 +226,6 @@
                         <th style="width:100px;">Valor / registro</th>
                         <th style="width:100px;">Máximo total</th>
                         <th style="width:100px;">Máx. utilizações</th>
-                        <th style="width:80px;" sec:authorize="hasRole('COORDENADOR')">Excluir</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -295,17 +268,6 @@
                                    th:value="${vinculosTipos.containsKey(t.id)} ? ${vinculosTipos.get(t.id).maxUtilizacoes} : ''"
                                    min="1" placeholder="5">
                         </td>
-                        <td sec:authorize="hasRole('COORDENADOR')">
-                            <a th:href="@{/usuario/baremas/{id}/configurar/tipos/{tipoId}/excluir(id=${barema.id},tipoId=${t.id})}"
-                               onclick="event.preventDefault(); if(confirm('Excluir tipo globalmente? Isso afeta TODOS os baremas.')) document.getElementById('del-tipo-' + this.dataset.tid).submit();"
-                               th:data-tid="${t.id}"
-                               class="btn btn-sm" style="background:#fee2e2;color:#991b1b;">Excluir</a>
-                            <form th:id="|del-tipo-${t.id}|"
-                                  th:action="@{/usuario/baremas/{id}/configurar/tipos/{tipoId}/excluir(id=${barema.id},tipoId=${t.id})}"
-                                  method="post" style="display:none;">
-                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                            </form>
-                        </td>
                     </tr>
                 </tbody>
             </table>
@@ -314,66 +276,6 @@
                 <span>O vínculo do tipo exige unidade, valor por registro, máximo total e máximo de utilizações.</span>
                 <button type="submit" class="btn btn-primario btn-sm">Salvar vínculos de tipos</button>
             </div>
-        </form>
-
-        <div class="divisor-acoes" sec:authorize="hasRole('COORDENADOR')">Cadastrar novo tipo de atividade (global)</div>
-        <form th:action="@{/usuario/baremas/{id}/configurar/tipos(id=${barema.id})}"
-              method="post" class="form-inline"
-              sec:authorize="hasRole('COORDENADOR')">
-            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-            <select name="categoriaId">
-                <option value="">Categoria (sem subcategoria)</option>
-                <option th:each="c : ${categorias}" th:value="${c.id}" th:text="${c.nome}">Categoria</option>
-            </select>
-            <select name="subcategoriaId">
-                <option value="">Subcategoria (sem categoria direta)</option>
-                <option th:each="s : ${subcategorias}" th:value="${s.id}"
-                        th:text="${s.categoriaNome} + ' › ' + ${s.nome}">Sub</option>
-            </select>
-            <input type="text" name="descricao" placeholder="Descrição do novo tipo" required maxlength="255">
-            <button type="submit" class="btn btn-primario btn-sm">+ Adicionar</button>
-        </form>
-    </div>
-
-    <!-- ════════════════════════════════════════════════════════════════
-         UNIDADES DE MEDIDA — CRUD apenas (não há vínculo por barema)
-         ════════════════════════════════════════════════════════════════ -->
-    <div class="secao">
-        <div class="secao-cabecalho">
-            <h3>Unidades de Medida</h3>
-            <small th:text="${#lists.size(unidades)} + ' cadastrada(s)'">0 cadastradas</small>
-        </div>
-
-        <div th:if="${#lists.isEmpty(unidades)}" class="vazio-secao">Nenhuma unidade cadastrada.</div>
-
-        <table class="tabela" th:unless="${#lists.isEmpty(unidades)}">
-            <thead>
-                <tr>
-                    <th>Descrição</th>
-                    <th sec:authorize="hasRole('COORDENADOR')">Ações</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr th:each="u : ${unidades}">
-                    <td th:text="${u.descricao}">Unidade</td>
-                    <td sec:authorize="hasRole('COORDENADOR')">
-                        <form th:action="@{/usuario/baremas/{id}/configurar/unidades/{unidadeId}/excluir(id=${barema.id},unidadeId=${u.id})}"
-                              method="post" class="inline-form"
-                              onsubmit="return confirm('Excluir unidade?');">
-                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                            <button type="submit" class="btn btn-sm" style="background:#fee2e2;color:#991b1b;">Excluir</button>
-                        </form>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-
-        <form th:action="@{/usuario/baremas/{id}/configurar/unidades(id=${barema.id})}"
-              method="post" class="form-inline"
-              sec:authorize="hasRole('COORDENADOR')">
-            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-            <input type="text" name="descricao" placeholder="Ex: horas, certificados, semestres…" required maxlength="100">
-            <button type="submit" class="btn btn-primario btn-sm">+ Adicionar</button>
         </form>
     </div>
 

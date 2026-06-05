@@ -17,6 +17,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import br.edu.ifba.atividades_complementares.dto.request.BaremaRequest;
 import br.edu.ifba.atividades_complementares.security.UsuarioDetails;
 import br.edu.ifba.atividades_complementares.service.BaremaService;
+import br.edu.ifba.atividades_complementares.service.CategoriaService;
+import br.edu.ifba.atividades_complementares.service.SubcategoriaService;
+import br.edu.ifba.atividades_complementares.service.TipoAtividadeService;
+import br.edu.ifba.atividades_complementares.service.UnidadeTipoAtividadeService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -27,10 +31,18 @@ import lombok.RequiredArgsConstructor;
 public class BaremaController {
 
     private final BaremaService baremaService;
+    private final CategoriaService categoriaService;
+    private final SubcategoriaService subcategoriaService;
+    private final TipoAtividadeService tipoAtividadeService;
+    private final UnidadeTipoAtividadeService unidadeService;
 
     @GetMapping
     public String listar(Model model) {
         model.addAttribute("baremas", baremaService.listarTodos());
+        model.addAttribute("totalCategorias", categoriaService.contar());
+        model.addAttribute("totalSubcategorias", subcategoriaService.contar());
+        model.addAttribute("totalTipos", tipoAtividadeService.contar());
+        model.addAttribute("totalUnidades", unidadeService.contar());
         return "usuario/baremas/lista";
     }
 

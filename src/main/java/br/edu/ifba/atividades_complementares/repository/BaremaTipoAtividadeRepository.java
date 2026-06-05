@@ -14,4 +14,8 @@ public interface BaremaTipoAtividadeRepository extends JpaRepository<BaremaTipoA
     List<BaremaTipoAtividade> findByBaremaId(UUID baremaId);
 
     void deleteByBaremaIdAndTipoAtividadeId(UUID baremaId, UUID tipoAtividadeId);
+
+    boolean existsByTipoAtividadeId(UUID tipoAtividadeId);
+
+    boolean existsByUnidadeId(UUID unidadeId);
 }

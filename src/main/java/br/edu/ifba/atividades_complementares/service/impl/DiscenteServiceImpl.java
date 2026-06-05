@@ -1,5 +1,6 @@
 package br.edu.ifba.atividades_complementares.service.impl;
 
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -7,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.edu.ifba.atividades_complementares.dto.request.DiscidenteCadastroRequest;
+import br.edu.ifba.atividades_complementares.dto.response.DiscenteListaResponse;
 import br.edu.ifba.atividades_complementares.dto.response.DiscenteResponse;
 import br.edu.ifba.atividades_complementares.exception.NegocioException;
 import br.edu.ifba.atividades_complementares.exception.RecursoNaoEncontradoException;
@@ -25,6 +27,14 @@ public class DiscenteServiceImpl implements DiscenteService {
     private final BaremaRepository baremaRepository;
     private final PasswordEncoder passwordEncoder;
 
+    /**
+     * Conclui o cadastro de um discente previamente importado pela coordenação.
+     *
+     * Regras:
+     *  - A matrícula precisa existir (foi importada antes).
+     *  - O discente não pode já ter concluído o cadastro (senha definida).
+     *  - O e-mail informado não pode pertencer a outro discente.
+     */
     @Override
     @Transactional
     public DiscenteResponse cadastrar(DiscidenteCadastroRequest request) {
@@ -33,25 +43,38 @@ public class DiscenteServiceImpl implements DiscenteService {
             throw new NegocioException("As senhas não conferem.");
         }
 
-        if (discenteRepository.existsByEmail(request.email())) {
-            throw new NegocioException("Já existe um cadastro com este email.");
+        // 1. A matrícula precisa ter sido importada previamente
+        Discente discente = discenteRepository.findByMatricula(request.matricula())
+                .orElseThrow(() -> new NegocioException(
+                        "Matrícula não encontrada. Seu registro precisa ser importado pela " +
+                        "coordenação antes de você concluir o cadastro."
+                ));
+
+        // 2. Cadastro já concluído? (senha já definida)
+        if (discente.getSenhaHash() != null) {
+            throw new NegocioException(
+                    "Já existe um cadastro concluído para esta matrícula. Faça login."
+            );
         }
 
-        if (discenteRepository.existsByMatricula(request.matricula())) {
-            throw new NegocioException("Já existe um cadastro com esta matrícula.");
-        }
+        // 3. E-mail não pode estar em uso por outro discente
+        discenteRepository.findByEmail(request.email()).ifPresent(outro -> {
+            if (!outro.getId().equals(discente.getId())) {
+                throw new NegocioException("Já existe um cadastro com este e-mail.");
+            }
+        });
 
+        // 4. Barema escolhido pelo discente
         Barema barema = baremaRepository.findById(request.baremaId())
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Barema", request.baremaId().toString()));
+                .orElseThrow(() -> new RecursoNaoEncontradoException(
+                        "Barema", request.baremaId().toString()));
 
-        Discente discente = Discente.builder()
-                .nome(request.nome())
-                .email(request.email())
-                .senhaHash(passwordEncoder.encode(request.senha()))
-                .matricula(request.matricula())
-                .telefone(request.telefone())
-                .barema(barema)
-                .build();
+        // 5. Completa o pré-cadastro
+        discente.setNome(request.nome());
+        discente.setEmail(request.email());
+        discente.setSenhaHash(passwordEncoder.encode(request.senha()));
+        discente.setTelefone(request.telefone());
+        discente.setBarema(barema);
 
         return DiscenteResponse.de(discenteRepository.save(discente));
     }
@@ -78,5 +101,15 @@ public class DiscenteServiceImpl implements DiscenteService {
         return discenteRepository.findByMatricula(matricula)
                 .map(DiscenteResponse::de)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Discente", matricula));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<DiscenteListaResponse> listar(String termo) {
+        String t = (termo == null) ? "" : termo.trim();
+        return discenteRepository.buscarPorTermo(t)
+                .stream()
+                .map(DiscenteListaResponse::de)
+                .toList();
     }
 }

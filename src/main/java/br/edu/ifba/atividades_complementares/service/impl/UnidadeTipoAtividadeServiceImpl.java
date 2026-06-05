@@ -11,6 +11,7 @@ import br.edu.ifba.atividades_complementares.dto.response.UnidadeTipoAtividadeRe
 import br.edu.ifba.atividades_complementares.exception.NegocioException;
 import br.edu.ifba.atividades_complementares.exception.RecursoNaoEncontradoException;
 import br.edu.ifba.atividades_complementares.model.UnidadeTipoAtividade;
+import br.edu.ifba.atividades_complementares.repository.BaremaTipoAtividadeRepository;
 import br.edu.ifba.atividades_complementares.repository.UnidadeTipoAtividadeRepository;
 import br.edu.ifba.atividades_complementares.service.UnidadeTipoAtividadeService;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 public class UnidadeTipoAtividadeServiceImpl implements UnidadeTipoAtividadeService {
 
     private final UnidadeTipoAtividadeRepository unidadeRepository;
+    private final BaremaTipoAtividadeRepository baremaTipoAtividadeRepository;
 
     @Override
     @Transactional
@@ -68,17 +70,24 @@ public class UnidadeTipoAtividadeServiceImpl implements UnidadeTipoAtividadeServ
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public long contar() {
+        return unidadeRepository.count();
+    }
+
+    @Override
     @Transactional
     public void excluir(UUID id) {
         if (!unidadeRepository.existsById(id)) {
             throw new RecursoNaoEncontradoException("Unidade", id.toString());
         }
-        try {
-            unidadeRepository.deleteById(id);
-        } catch (Exception ex) {
+
+        if (baremaTipoAtividadeRepository.existsByUnidadeId(id)) {
             throw new NegocioException(
-                    "Não é possível excluir esta unidade pois ela está sendo usada em algum barema."
+                    "Não é possível excluir esta unidade pois ela está sendo usada em vínculos de tipos de atividade em algum barema."
             );
         }
+
+        unidadeRepository.deleteById(id);
     }
 }

@@ -14,4 +14,6 @@ public interface BaremaCategoriaRepository extends JpaRepository<BaremaCategoria
     List<BaremaCategoria> findByBaremaId(UUID baremaId);
 
     void deleteByBaremaIdAndCategoriaId(UUID baremaId, UUID categoriaId);
+
+    boolean existsByCategoriaId(UUID categoriaId);
 }
