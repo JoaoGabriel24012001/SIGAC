@@ -9,7 +9,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import br.edu.ifba.atividades_complementares.dto.request.DiscidenteCadastroRequest;
-import br.edu.ifba.atividades_complementares.repository.BaremaRepository;
 import br.edu.ifba.atividades_complementares.service.DiscenteService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -19,7 +18,6 @@ import lombok.RequiredArgsConstructor;
 public class AuthDiscenteController {
 
     private final DiscenteService discenteService;
-    private final BaremaRepository baremaRepository;
 
     @GetMapping("/")
     public String home() {
@@ -34,9 +32,8 @@ public class AuthDiscenteController {
     @GetMapping("/cadastro")
     public String exibirCadastro(Model model) {
         model.addAttribute("form", new DiscidenteCadastroRequest(
-                null, null, null, null, null, null, null
+                null, null, null, null, null, null
         ));
-        model.addAttribute("baremas", baremaRepository.findAll());
         return "auth/cadastro";
     }
 
@@ -48,7 +45,6 @@ public class AuthDiscenteController {
             RedirectAttributes redirectAttributes
     ) {
         if (result.hasErrors()) {
-            model.addAttribute("baremas", baremaRepository.findAll());
             return "auth/cadastro";
         }
 
@@ -58,7 +54,6 @@ public class AuthDiscenteController {
             return "redirect:/login/discente";
         } catch (Exception ex) {
             model.addAttribute("erro", ex.getMessage());
-            model.addAttribute("baremas", baremaRepository.findAll());
             return "auth/cadastro";
         }
     }

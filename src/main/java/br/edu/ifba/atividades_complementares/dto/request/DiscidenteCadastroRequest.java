@@ -1,8 +1,8 @@
 package br.edu.ifba.atividades_complementares.dto.request;
 
-import jakarta.validation.constraints.*;
-
-import java.util.UUID;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 public record DiscidenteCadastroRequest(
 
@@ -27,8 +27,5 @@ public record DiscidenteCadastroRequest(
         String matricula,
 
         @Size(max = 20, message = "Telefone deve ter no máximo 20 caracteres")
-        String telefone,
-
-        @NotNull(message = "Barema é obrigatório")
-        UUID baremaId
+        String telefone
 ) {}

@@ -59,19 +59,6 @@
             </div>
 
             <div class="campo">
-                <label for="baremaId">Versão do PPC</label>
-                <select id="baremaId" th:field="*{baremaId}" required>
-                    <option value="">Selecione seu PPC</option>
-                    <option th:each="barema : ${baremas}"
-                            th:value="${barema.id}"
-                            th:text="${barema.nome}">
-                    </option>
-                </select>
-                <span class="campo-erro" th:if="${#fields.hasErrors('baremaId')}"
-                      th:errors="*{baremaId}"></span>
-            </div>
-
-            <div class="campo">
                 <label for="senha">Senha</label>
                 <input type="password" id="senha" th:field="*{senha}"
                        placeholder="Mínimo 8 caracteres" required>

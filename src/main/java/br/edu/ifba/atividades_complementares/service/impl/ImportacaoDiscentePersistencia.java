@@ -1,6 +1,8 @@
 package br.edu.ifba.atividades_complementares.service.impl;
 
+import br.edu.ifba.atividades_complementares.model.Barema;
 import br.edu.ifba.atividades_complementares.model.Discente;
+import br.edu.ifba.atividades_complementares.repository.BaremaRepository;
 import br.edu.ifba.atividades_complementares.repository.DiscenteRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -8,6 +10,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Persiste UMA linha da planilha em uma transação independente.
@@ -17,17 +20,25 @@ import java.util.Optional;
  * uma classe distinta garante que cada chamada abra de fato uma nova
  * transação. Com REQUIRES_NEW, uma linha que falha sofre rollback sozinha,
  * sem derrubar as demais linhas da importação.
+ *
+ * Recebe baremaId (não a entidade) para que o barema seja carregado dentro
+ * da transação desta classe, evitando problemas com entidades destacadas.
  */
 @Service
 @RequiredArgsConstructor
 public class ImportacaoDiscentePersistencia {
 
     private final DiscenteRepository discenteRepository;
+    private final BaremaRepository baremaRepository;
 
     public enum Acao { NOVO, ATUALIZADO, IGNORADO }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public Acao salvarOuAtualizar(String matricula, String nome, String email) {
+    public Acao salvarOuAtualizar(String matricula, String nome, String email, UUID baremaId) {
+        Barema barema = (baremaId != null)
+                ? baremaRepository.findById(baremaId).orElse(null)
+                : null;
+
         Optional<Discente> existenteOpt = discenteRepository.findByMatricula(matricula);
 
         if (existenteOpt.isPresent()) {
@@ -42,6 +53,15 @@ public class ImportacaoDiscentePersistencia {
                 existente.setEmail(email);
                 alterou = true;
             }
+            // Atualiza o barema apenas quando a planilha trouxe um casamento.
+            // Se não casou (barema == null), mantém o barema já existente.
+            if (barema != null) {
+                UUID atualId = (existente.getBarema() != null) ? existente.getBarema().getId() : null;
+                if (!barema.getId().equals(atualId)) {
+                    existente.setBarema(barema);
+                    alterou = true;
+                }
+            }
 
             if (alterou) {
                 discenteRepository.save(existente);
@@ -50,11 +70,13 @@ public class ImportacaoDiscentePersistencia {
             return Acao.IGNORADO;
         }
 
-        // Novo discente: senha fica nula (será definida quando ele completar o cadastro)
+        // Novo discente: senha fica nula (definida quando ele concluir o cadastro).
+        // O barema pode vir preenchido (casamento da Matriz) ou nulo.
         Discente novo = Discente.builder()
                 .matricula(matricula)
                 .nome(nome)
                 .email(email)
+                .barema(barema)
                 .build();
         discenteRepository.save(novo);
         return Acao.NOVO;

@@ -19,4 +19,6 @@ public interface BaremaRepository extends JpaRepository<Barema, UUID> {
     List<Barema> findAllByOrderByAnoPpcDesc();
 
     List<Barema> findByUsuarioIdOrderByAnoPpcDesc(UUID usuarioId);
+
+    Optional<Barema> findByCodImportacao(String codImportacao);
 }

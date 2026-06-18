@@ -31,6 +31,12 @@ public class Barema extends BaseEntity {
     @Column(name = "horas_totais_exigidas", nullable = false)
     private Integer horasTotaisExigidas;
 
+    @Column(name = "minimo_categorias", nullable = false)
+    private Integer minimoCategorias;
+
+    @Column(name = "cod_importacao", unique = true, length = 255)
+    private String codImportacao;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "usuario_id")
     private Usuario usuario;

@@ -9,6 +9,8 @@ public record BaremaResponse(
         String nome,
         Short anoPpc,
         Integer horasTotaisExigidas,
+        Integer minimoCategorias,
+        String codImportacao,
         UUID usuarioId,
         String usuarioNome
 ) {
@@ -18,6 +20,8 @@ public record BaremaResponse(
                 b.getNome(),
                 b.getAnoPpc(),
                 b.getHorasTotaisExigidas(),
+                b.getMinimoCategorias(),
+                b.getCodImportacao(),
                 b.getUsuario() != null ? b.getUsuario().getId() : null,
                 b.getUsuario() != null ? b.getUsuario().getNome() : null
         );

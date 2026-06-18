@@ -49,7 +49,7 @@ public class BaremaController {
     @GetMapping("/novo")
     @PreAuthorize("hasRole('COORDENADOR')")
     public String exibirFormularioNovo(Model model) {
-        model.addAttribute("form", new BaremaRequest(null, null, null));
+        model.addAttribute("form", new BaremaRequest(null, null, null, null , null));
         model.addAttribute("modo", "novo");
         return "usuario/baremas/formulario";
     }
@@ -83,7 +83,7 @@ public class BaremaController {
     @PreAuthorize("hasRole('COORDENADOR')")
     public String exibirFormularioEditar(@PathVariable UUID id, Model model) {
         var barema = baremaService.buscarPorId(id);
-        model.addAttribute("form", new BaremaRequest(barema.nome(), barema.anoPpc(), barema.horasTotaisExigidas()));
+        model.addAttribute("form", new BaremaRequest(barema.nome(), barema.anoPpc(), barema.horasTotaisExigidas(), barema.minimoCategorias(), barema.codImportacao()));
         model.addAttribute("modo", "editar");
         model.addAttribute("baremaId", id);
         return "usuario/baremas/formulario";

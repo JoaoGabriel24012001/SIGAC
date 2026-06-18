@@ -30,6 +30,9 @@ public class BaremaServiceImpl implements BaremaService {
             throw new NegocioException("Já existe um barema cadastrado para o ano " + request.anoPpc() + ".");
         }
 
+        String codImportacao = normalizarCodigo(request.codImportacao());
+        validarCodigoUnico(codImportacao, null);
+
         Usuario usuario = usuarioRepository.findById(usuarioLogadoId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário", usuarioLogadoId.toString()));
 
@@ -37,6 +40,8 @@ public class BaremaServiceImpl implements BaremaService {
                 .nome(request.nome())
                 .anoPpc(request.anoPpc())
                 .horasTotaisExigidas(request.horasTotaisExigidas())
+                .minimoCategorias(request.minimoCategorias())
+                .codImportacao(codImportacao)
                 .usuario(usuario)
                 .build();
 
@@ -55,9 +60,14 @@ public class BaremaServiceImpl implements BaremaService {
             throw new NegocioException("Já existe um barema cadastrado para o ano " + request.anoPpc() + ".");
         }
 
+        String codImportacao = normalizarCodigo(request.codImportacao());
+        validarCodigoUnico(codImportacao, id);
+
         barema.setNome(request.nome());
         barema.setAnoPpc(request.anoPpc());
         barema.setHorasTotaisExigidas(request.horasTotaisExigidas());
+        barema.setMinimoCategorias(request.minimoCategorias());
+        barema.setCodImportacao(codImportacao);
 
         return BaremaResponse.de(baremaRepository.save(barema));
     }
@@ -92,5 +102,27 @@ public class BaremaServiceImpl implements BaremaService {
                     "Não é possível excluir este barema pois ele possui discentes vinculados ou configurações ativas."
             );
         }
+    }
+
+    /** Normaliza o código: trim e nulo se vazio (para não gravar string em branco). */
+    private String normalizarCodigo(String cod) {
+        if (cod == null) return null;
+        String t = cod.trim();
+        return t.isEmpty() ? null : t;
+    }
+
+    /**
+     * Garante que o código de importação seja único entre baremas.
+     * idAtual é ignorado na verificação (permite manter o próprio código ao editar).
+     */
+    private void validarCodigoUnico(String codImportacao, UUID idAtual) {
+        if (codImportacao == null) return;
+        baremaRepository.findByCodImportacao(codImportacao).ifPresent(existente -> {
+            if (idAtual == null || !existente.getId().equals(idAtual)) {
+                throw new NegocioException(
+                        "Já existe um barema com este código de importação: \"" + codImportacao + "\"."
+                );
+            }
+        });
     }
 }

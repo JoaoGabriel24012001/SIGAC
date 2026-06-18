@@ -57,6 +57,29 @@
                       th:errors="*{horasTotaisExigidas}"></span>
             </div>
 
+            <div class="campo">
+                <label for="minimoCategorias">Mínimo de categorias a pontuar</label>
+                <input type="number" id="minimoCategorias" th:field="*{minimoCategorias}"
+                       placeholder="0" min="0" required>
+                <small style="color:#6b7280;font-size:0.8rem;">
+                    Número mínimo de categorias distintas em que o discente precisa pontuar. Use 0 para não exigir mínimo.
+                </small>
+                <span class="campo-erro" th:if="${#fields.hasErrors('minimoCategorias')}"
+                      th:errors="*{minimoCategorias}"></span>
+            </div>
+
+            <div class="campo">
+                <label for="codImportacao">Código de importação (Matriz)</label>
+                <input type="text" id="codImportacao" th:field="*{codImportacao}"
+                       placeholder="Ex: 1288 - Bacharelado em Sistemas de Informação - 2024.1 - Vitória da Conquista">
+                <small style="color:#6b7280;font-size:0.8rem;">
+                    Opcional. Deve ser idêntico ao valor da coluna "Matriz" da planilha do Modelo 2.
+                    Quando um aluno importado tiver essa Matriz, este barema será atribuído a ele automaticamente.
+                </small>
+                <span class="campo-erro" th:if="${#fields.hasErrors('codImportacao')}"
+                      th:errors="*{codImportacao}"></span>
+            </div>
+
             <button type="submit" class="btn btn-primario btn-bloco"
                     th:text="${modo == 'novo'} ? 'Criar e configurar' : 'Salvar alterações'">
                 Salvar
