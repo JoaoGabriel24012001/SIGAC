@@ -1,12 +1,13 @@
 package br.edu.ifba.atividades_complementares.repository;
 
-import br.edu.ifba.atividades_complementares.model.BaremaCategoria;
-import br.edu.ifba.atividades_complementares.model.BaremaCategoriaId;
+import java.util.List;
+import java.util.UUID;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
-import java.util.UUID;
+import br.edu.ifba.atividades_complementares.model.BaremaCategoria;
+import br.edu.ifba.atividades_complementares.model.BaremaCategoriaId;
 
 @Repository
 public interface BaremaCategoriaRepository extends JpaRepository<BaremaCategoria, BaremaCategoriaId> {
@@ -14,6 +15,8 @@ public interface BaremaCategoriaRepository extends JpaRepository<BaremaCategoria
     List<BaremaCategoria> findByBaremaId(UUID baremaId);
 
     void deleteByBaremaIdAndCategoriaId(UUID baremaId, UUID categoriaId);
+
+    void deleteByBaremaId(UUID baremaId);
 
     boolean existsByCategoriaId(UUID categoriaId);
 }

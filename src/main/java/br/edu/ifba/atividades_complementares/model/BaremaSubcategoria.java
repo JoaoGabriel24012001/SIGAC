@@ -36,6 +36,6 @@ public class BaremaSubcategoria {
     @JoinColumn(name = "subcategoria_id")
     private Subcategoria subcategoria;
 
-    @Column(name = "horas_maximas", nullable = false)
+    @Column(name = "horas_maximas")
     private Integer horasMaximas;
 }

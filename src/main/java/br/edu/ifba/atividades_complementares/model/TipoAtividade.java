@@ -2,6 +2,7 @@ package br.edu.ifba.atividades_complementares.model;
 
 import br.edu.ifba.atividades_complementares.model.base.BaseEntity;
 import jakarta.persistence.Column;
+import java.util.UUID;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
@@ -34,6 +35,20 @@ public class TipoAtividade extends BaseEntity {
 
     @Column(nullable = false, length = 255)
     private String descricao;
+
+    public UUID getSubcategoriaId() {
+        return subcategoria != null ? subcategoria.getId() : null;
+    }
+
+    public String getBreadcrumb() {
+        if (subcategoria != null) {
+            return subcategoria.getCategoria().getNome() + " > " + subcategoria.getNome();
+        }
+        if (categoria != null) {
+            return categoria.getNome();
+        }
+        return "";
+    }
 
     /**
      * Garante que o tipo está vinculado a uma categoria OU subcategoria,

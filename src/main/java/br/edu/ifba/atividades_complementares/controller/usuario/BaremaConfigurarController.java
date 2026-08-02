@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import br.edu.ifba.atividades_complementares.dto.request.CategoriaRequest;
+import br.edu.ifba.atividades_complementares.dto.request.SalvarConfiguracaoRequest;
 import br.edu.ifba.atividades_complementares.dto.request.SalvarVinculosCategoriasRequest;
 import br.edu.ifba.atividades_complementares.dto.request.SalvarVinculosSubcategoriasRequest;
 import br.edu.ifba.atividades_complementares.dto.request.SalvarVinculosTiposRequest;
@@ -31,6 +32,7 @@ import br.edu.ifba.atividades_complementares.service.SubcategoriaService;
 import br.edu.ifba.atividades_complementares.service.TipoAtividadeService;
 import br.edu.ifba.atividades_complementares.service.UnidadeTipoAtividadeService;
 import lombok.RequiredArgsConstructor;
+import tools.jackson.databind.json.JsonMapper;
 
 @Controller
 @RequestMapping("/usuario/baremas/{id}/configurar")
@@ -45,13 +47,23 @@ public class BaremaConfigurarController {
     private final UnidadeTipoAtividadeService unidadeTipoAtividadeService;
     private final BaremaConfiguracaoService configuracaoService;
 
+    // Jackson 3 (tools.jackson) — serializador para os dados da tela.
+    // Instanciado localmente para não depender do bean auto-configurado.
+    private static final JsonMapper JSON_MAPPER = JsonMapper.builder().build();
+
     @GetMapping
     public String exibir(@PathVariable UUID id, Model model) {
         model.addAttribute("barema", baremaService.buscarPorId(id));
-        model.addAttribute("categorias", categoriaService.listarTodas());
-        model.addAttribute("subcategorias", subcategoriaService.listarTodas());
-        model.addAttribute("tipos", tipoAtividadeService.listarTodos());
-        model.addAttribute("unidades", unidadeTipoAtividadeService.listarTodas());
+
+        var categorias = categoriaService.listarTodas();
+        var subcategorias = subcategoriaService.listarTodas();
+        var tipos = tipoAtividadeService.listarTodos();
+        var unidades = unidadeTipoAtividadeService.listarTodas();
+
+        model.addAttribute("categorias", categorias);
+        model.addAttribute("subcategorias", subcategorias);
+        model.addAttribute("tipos", tipos);
+        model.addAttribute("unidades", unidades);
 
         // Vínculos existentes em mapas para fácil consulta no Thymeleaf
         Map<UUID, BaremaCategoria> mapCategorias = new HashMap<>();
@@ -70,7 +82,37 @@ public class BaremaConfigurarController {
         model.addAttribute("vinculosSubcategorias", mapSubcategorias);
         model.addAttribute("vinculosTipos", mapTipos);
 
+        // Dados para o JavaScript da tela, já serializados como JSON pelo
+        // Jackson (comportamento determinístico; o th:inline de objetos
+        // complexos fica fora do caminho).
+        model.addAttribute("categoriasJson", toJson(categorias));
+        model.addAttribute("subcategoriasJson", toJson(subcategorias));
+        model.addAttribute("tiposJson", toJson(tipos));
+        model.addAttribute("unidadesJson", toJson(unidades));
+        model.addAttribute("categoriasVinculadasJson",
+                toJson(configuracaoService.obterConfigCategorias(id)));
+        model.addAttribute("tiposVinculadosJson",
+                toJson(configuracaoService.obterConfigTipos(id)));
+
         return "usuario/baremas/configurar";
+    }
+
+    // ── Salvamento único da configuração (categorias + tipos) ──────────────
+
+    @PostMapping("/salvar")
+    @PreAuthorize("hasRole('COORDENADOR')")
+    public String salvarConfiguracao(
+            @PathVariable UUID id,
+            @ModelAttribute SalvarConfiguracaoRequest request,
+            RedirectAttributes ra
+    ) {
+        try {
+            configuracaoService.salvarConfiguracao(id, request);
+            ra.addFlashAttribute("sucesso", "Configuração do barema salva com sucesso!");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("erro", ex.getMessage());
+        }
+        return "redirect:/usuario/baremas/" + id + "/configurar";
     }
 
     // ── Vínculos com o barema ──────────────────────────────────────────────
@@ -257,5 +299,15 @@ public class BaremaConfigurarController {
             ra.addFlashAttribute("erro", ex.getMessage());
         }
         return "redirect:/usuario/baremas/" + id + "/configurar";
+    }
+
+    /** Serializa para JSON usando o Jackson 3 (tools.jackson). */
+    private String toJson(Object valor) {
+        try {
+            return JSON_MAPPER.writeValueAsString(valor);
+        } catch (Exception ex) {
+            throw new IllegalStateException(
+                    "Falha ao serializar dados da tela de configuração: " + ex.getMessage(), ex);
+        }
     }
 }

@@ -32,4 +32,8 @@ public class Subcategoria extends BaseEntity {
 
     @Column(nullable = false, length = 150)
     private String nome;
+
+    public String getCategoriaNome() {
+        return categoria != null ? categoria.getNome() : "";
+    }
 }
