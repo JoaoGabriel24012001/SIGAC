@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Redefinir senha — IFBA</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <style>
+        .campo { margin-bottom: 1.1rem; }
+        .campo label { display:block; font-size:.85rem; font-weight:500; color:#374151; margin-bottom:.35rem; }
+        .campo input { width:100%; padding:.6rem .8rem; border:1px solid #d1d5db; border-radius:6px;
+                       font-size:.92rem; box-sizing:border-box; }
+        .campo input:focus { outline:none; border-color:#1a3a6b; box-shadow:0 0 0 2px rgba(26,58,107,.12); }
+        .campo .ajuda { font-size:.78rem; color:#6b7280; margin-top:.25rem; display:block; }
+        .expirado { background:#fef3c7; border:1px solid #fcd34d; color:#92400e; padding:1rem 1.15rem;
+                    border-radius:6px; font-size:.88rem; margin-bottom:1.1rem; }
+    </style>
+</head>
+<body class="page-auth">
+
+<div class="auth-container">
+    <div class="auth-card">
+
+        <div class="auth-header">
+            <h1>Redefinir senha</h1>
+            <p th:unless="${tokenInvalido}">Escolha sua nova senha de acesso</p>
+        </div>
+
+        <div th:if="${erro}" class="alerta alerta-erro" th:text="${erro}"></div>
+
+        <!-- Link inválido, expirado ou já utilizado -->
+        <div th:if="${tokenInvalido}">
+            <div class="expirado">
+                Este link não é mais válido. Links de redefinição expiram após algum
+                tempo e só podem ser usados uma vez.
+            </div>
+            <a th:href="@{/recuperar-senha}" class="btn btn-primario btn-bloco">
+                Solicitar novo link</a>
+        </div>
+
+        <form th:action="@{/redefinir-senha}" method="post" th:unless="${tokenInvalido}">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <input type="hidden" name="token" th:value="${token}">
+
+            <div class="campo">
+                <label for="senha">Nova senha</label>
+                <input type="password" id="senha" name="senha" required autofocus
+                       minlength="8" placeholder="Mínimo 8 caracteres">
+                <span class="ajuda">Use ao menos 8 caracteres.</span>
+            </div>
+
+            <div class="campo">
+                <label for="confirmacaoSenha">Confirmar nova senha</label>
+                <input type="password" id="confirmacaoSenha" name="confirmacaoSenha" required
+                       minlength="8" placeholder="Repita a senha">
+            </div>
+
+            <button type="submit" class="btn btn-primario btn-bloco">Redefinir senha</button>
+        </form>
+
+        <div class="auth-links" th:unless="${tokenInvalido}">
+            <a th:href="@{/login/discente}">Voltar ao login</a>
+        </div>
+
+    </div>
+</div>
+
+</body>
+</html>

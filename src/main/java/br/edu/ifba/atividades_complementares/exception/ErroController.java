@@ -1,4 +1,4 @@
-package br.edu.ifba.atividades_complementares.controller;
+package br.edu.ifba.atividades_complementares.exception;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;

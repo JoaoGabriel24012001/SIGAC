@@ -1,46 +1,22 @@
 package br.edu.ifba.atividades_complementares.service.impl;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
-
+import br.edu.ifba.atividades_complementares.dto.request.*;
+import br.edu.ifba.atividades_complementares.exception.NegocioException;
+import br.edu.ifba.atividades_complementares.exception.RecursoNaoEncontradoException;
+import br.edu.ifba.atividades_complementares.model.*;
+import br.edu.ifba.atividades_complementares.repository.*;
+import br.edu.ifba.atividades_complementares.service.BaremaConfiguracaoService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import br.edu.ifba.atividades_complementares.dto.request.CategoriaConfigForm;
-import br.edu.ifba.atividades_complementares.dto.request.SalvarConfiguracaoRequest;
-import br.edu.ifba.atividades_complementares.dto.request.SalvarVinculosCategoriasRequest;
-import br.edu.ifba.atividades_complementares.dto.request.SalvarVinculosSubcategoriasRequest;
-import br.edu.ifba.atividades_complementares.dto.request.SalvarVinculosTiposRequest;
-import br.edu.ifba.atividades_complementares.dto.request.TipoConfigForm;
-import br.edu.ifba.atividades_complementares.dto.request.VinculoCategoriaForm;
-import br.edu.ifba.atividades_complementares.dto.request.VinculoSubcategoriaForm;
-import br.edu.ifba.atividades_complementares.dto.request.VinculoTipoForm;
-import br.edu.ifba.atividades_complementares.exception.NegocioException;
-import br.edu.ifba.atividades_complementares.exception.RecursoNaoEncontradoException;
-import br.edu.ifba.atividades_complementares.model.Barema;
-import br.edu.ifba.atividades_complementares.model.BaremaCategoria;
-import br.edu.ifba.atividades_complementares.model.BaremaCategoriaId;
-import br.edu.ifba.atividades_complementares.model.BaremaSubcategoria;
-import br.edu.ifba.atividades_complementares.model.BaremaSubcategoriaId;
-import br.edu.ifba.atividades_complementares.model.BaremaTipoAtividade;
-import br.edu.ifba.atividades_complementares.model.BaremaTipoAtividadeId;
-import br.edu.ifba.atividades_complementares.model.Categoria;
-import br.edu.ifba.atividades_complementares.model.Subcategoria;
-import br.edu.ifba.atividades_complementares.model.TipoAtividade;
-import br.edu.ifba.atividades_complementares.model.UnidadeTipoAtividade;
-import br.edu.ifba.atividades_complementares.repository.BaremaCategoriaRepository;
-import br.edu.ifba.atividades_complementares.repository.BaremaRepository;
-import br.edu.ifba.atividades_complementares.repository.BaremaSubcategoriaRepository;
-import br.edu.ifba.atividades_complementares.repository.BaremaTipoAtividadeRepository;
-import br.edu.ifba.atividades_complementares.repository.CategoriaRepository;
-import br.edu.ifba.atividades_complementares.repository.SubcategoriaRepository;
-import br.edu.ifba.atividades_complementares.repository.TipoAtividadeRepository;
-import br.edu.ifba.atividades_complementares.repository.UnidadeTipoAtividadeRepository;
-import br.edu.ifba.atividades_complementares.service.BaremaConfiguracaoService;
-import lombok.RequiredArgsConstructor;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -86,6 +62,9 @@ public class BaremaConfiguracaoServiceImpl implements BaremaConfiguracaoService 
         baremaCategoriaRepository.flush();
 
         // 2. Categorias (com horas máximas)
+        // A ordem vem da posição na lista enviada pela tela: o formulário
+        // manda os itens já na sequência em que aparecem para o usuário.
+        int ordemCategoria = 0;
         for (CategoriaConfigForm c : request.getCategorias()) {
             if (c.getCategoriaId() == null) continue;
             if (c.getHorasMaximas() == null || c.getHorasMaximas() <= 0) {
@@ -102,11 +81,15 @@ public class BaremaConfiguracaoServiceImpl implements BaremaConfiguracaoService 
                     .categoria(categoria)
                     .build();
             vinculo.setHorasMaximas(c.getHorasMaximas());
+            vinculo.setOrdemExibicao(++ordemCategoria);
             baremaCategoriaRepository.save(vinculo);
         }
 
         // 3. Tipos (com unidade, valor, usos) + derivação das subcategorias
         Set<UUID> subcategoriasDerivadas = new HashSet<>();
+        // A ordem dos tipos é POR CATEGORIA: cada categoria tem sua própria
+        // sequência começando em 1, como na planilha do PPC.
+        Map<UUID, Integer> ordemPorCategoria = new HashMap<>();
         for (TipoConfigForm t : request.getTipos()) {
             if (t.getTipoAtividadeId() == null) continue;
 
@@ -159,6 +142,8 @@ public class BaremaConfiguracaoServiceImpl implements BaremaConfiguracaoService 
             vinculo.setValorPorRegistro(t.getValorPorRegistro());
             vinculo.setMaximoTotal(maximoTotal);
             vinculo.setMaxUtilizacoes(t.getMaxUtilizacoes());
+            int ordemNaCategoria = ordemPorCategoria.merge(categoriaDoTipo, 1, Integer::sum);
+            vinculo.setOrdemExibicao(ordemNaCategoria);
             baremaTipoAtividadeRepository.save(vinculo);
 
             if (subcategoriaDoTipo != null) {
@@ -185,7 +170,7 @@ public class BaremaConfiguracaoServiceImpl implements BaremaConfiguracaoService 
     @Transactional(readOnly = true)
     public List<CategoriaConfigForm> obterConfigCategorias(UUID baremaId) {
         List<CategoriaConfigForm> lista = new ArrayList<>();
-        for (BaremaCategoria bc : baremaCategoriaRepository.findByBaremaId(baremaId)) {
+        for (BaremaCategoria bc : baremaCategoriaRepository.findByBaremaIdOrderByOrdemExibicaoAsc(baremaId)) {
             CategoriaConfigForm f = new CategoriaConfigForm();
             f.setCategoriaId(bc.getCategoria().getId());
             f.setHorasMaximas(bc.getHorasMaximas());
@@ -197,8 +182,25 @@ public class BaremaConfiguracaoServiceImpl implements BaremaConfiguracaoService 
     @Override
     @Transactional(readOnly = true)
     public List<TipoConfigForm> obterConfigTipos(UUID baremaId) {
+        // A ordem final combina duas dimensões: a posição da categoria no
+        // barema e a posição do tipo dentro dela. A ordenação é feita em
+        // memória (dezenas de itens) para não depender de junção complexa.
+        Map<UUID, Integer> ordemCategoria = new HashMap<>();
+        for (BaremaCategoria bc : baremaCategoriaRepository.findByBaremaId(baremaId)) {
+            ordemCategoria.put(bc.getCategoria().getId(),
+                    bc.getOrdemExibicao() == null ? Integer.MAX_VALUE : bc.getOrdemExibicao());
+        }
+
+        List<BaremaTipoAtividade> vinculos =
+                new ArrayList<>(baremaTipoAtividadeRepository.findByBaremaId(baremaId));
+        vinculos.sort(java.util.Comparator
+                .comparingInt((BaremaTipoAtividade bt) ->
+                        ordemCategoria.getOrDefault(categoriaDe(bt.getTipoAtividade()), Integer.MAX_VALUE))
+                .thenComparingInt(bt ->
+                        bt.getOrdemExibicao() == null ? Integer.MAX_VALUE : bt.getOrdemExibicao()));
+
         List<TipoConfigForm> lista = new ArrayList<>();
-        for (BaremaTipoAtividade bt : baremaTipoAtividadeRepository.findByBaremaId(baremaId)) {
+        for (BaremaTipoAtividade bt : vinculos) {
             TipoConfigForm f = new TipoConfigForm();
             f.setTipoAtividadeId(bt.getTipoAtividade().getId());
             f.setUnidadeId(bt.getUnidade().getId());
@@ -209,6 +211,14 @@ public class BaremaConfiguracaoServiceImpl implements BaremaConfiguracaoService 
         return lista;
     }
 
+    /** Categoria de um tipo: direta ou herdada da subcategoria. */
+    private static UUID categoriaDe(TipoAtividade tipo) {
+        if (tipo.getSubcategoria() != null) {
+            return tipo.getSubcategoria().getCategoria().getId();
+        }
+        return tipo.getCategoria() != null ? tipo.getCategoria().getId() : null;
+    }
+
     // ────────────────────────────────────────────────────────────────────────
     // Categorias
     // ────────────────────────────────────────────────────────────────────────
@@ -217,6 +227,9 @@ public class BaremaConfiguracaoServiceImpl implements BaremaConfiguracaoService 
     public void salvarVinculosCategorias(UUID baremaId, SalvarVinculosCategoriasRequest request) {
         Barema barema = baremaRepository.findById(baremaId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Barema", baremaId.toString()));
+
+        // Vínculos criados por aqui entram no fim da ordem já existente.
+        int[] proximaOrdem = { maiorOrdemCategoria(baremaId) };
 
         for (VinculoCategoriaForm v : request.getVinculos()) {
             if (v.getCategoriaId() == null) continue;
@@ -242,6 +255,9 @@ public class BaremaConfiguracaoServiceImpl implements BaremaConfiguracaoService 
                                 .build());
 
                 vinculo.setHorasMaximas(v.getHorasMaximas());
+                if (vinculo.getOrdemExibicao() == null) {
+                    vinculo.setOrdemExibicao(++proximaOrdem[0]);
+                }
                 baremaCategoriaRepository.save(vinculo);
             } else {
                 // Desmarcada → remove vínculo se existir
@@ -347,6 +363,9 @@ public class BaremaConfiguracaoServiceImpl implements BaremaConfiguracaoService 
         Barema barema = baremaRepository.findById(baremaId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Barema", baremaId.toString()));
 
+        // Vínculos criados por aqui entram no fim da ordem já existente.
+        int[] proximaOrdemTipo = { maiorOrdemTipo(baremaId) };
+
         // Categorias e subcategorias já vinculadas ao barema
         var categoriasVinculadas = baremaCategoriaRepository.findByBaremaId(baremaId)
                 .stream()
@@ -403,6 +422,9 @@ public class BaremaConfiguracaoServiceImpl implements BaremaConfiguracaoService 
                 vinculo.setValorPorRegistro(v.getValorPorRegistro());
                 vinculo.setMaximoTotal(v.getMaximoTotal());
                 vinculo.setMaxUtilizacoes(v.getMaxUtilizacoes());
+                if (vinculo.getOrdemExibicao() == null) {
+                    vinculo.setOrdemExibicao(++proximaOrdemTipo[0]);
+                }
 
                 baremaTipoAtividadeRepository.save(vinculo);
             } else {
@@ -446,5 +468,27 @@ public class BaremaConfiguracaoServiceImpl implements BaremaConfiguracaoService 
     @Transactional(readOnly = true)
     public List<BaremaTipoAtividade> listarVinculosTipos(UUID baremaId) {
         return baremaTipoAtividadeRepository.findByBaremaId(baremaId);
+    }
+
+    // ────────────────────────────────────────────────────────────────────────
+    // Ordem de exibição
+    // ────────────────────────────────────────────────────────────────────────
+
+    /** Maior posição já usada pelas categorias do barema (0 se não houver). */
+    private int maiorOrdemCategoria(UUID baremaId) {
+        return baremaCategoriaRepository.findByBaremaId(baremaId).stream()
+                .map(BaremaCategoria::getOrdemExibicao)
+                .filter(java.util.Objects::nonNull)
+                .max(Integer::compareTo)
+                .orElse(0);
+    }
+
+    /** Maior posição já usada pelos tipos do barema (0 se não houver). */
+    private int maiorOrdemTipo(UUID baremaId) {
+        return baremaTipoAtividadeRepository.findByBaremaId(baremaId).stream()
+                .map(BaremaTipoAtividade::getOrdemExibicao)
+                .filter(java.util.Objects::nonNull)
+                .max(Integer::compareTo)
+                .orElse(0);
     }
 }

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editar Registro — IFBA</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <style>
+        .form-card { background:#fff; border:1px solid #e2e5ea; border-radius:8px; padding:1.5rem; max-width:660px; margin:0 auto; }
+        .form-card h2 { color:#1a3a6b; margin:0 0 .3rem; font-size:1.12rem; }
+        .form-card .sub { color:#6b7280; font-size:.87rem; margin:0 0 1.2rem; }
+        .campo { margin-bottom:1.05rem; }
+        .campo label { display:block; font-size:.83rem; font-weight:500; color:#374151; margin-bottom:.3rem; }
+        .campo input[type=date], .campo input[type=number], .campo textarea { width:100%; padding:.55rem .72rem;
+            border:1px solid #d1d5db; border-radius:6px; font-size:.88rem; box-sizing:border-box; font-family:inherit; }
+        .campo textarea { resize:vertical; min-height:88px; }
+        .campo input:focus, .campo textarea:focus { outline:none; border-color:#1a3a6b; box-shadow:0 0 0 2px rgba(26,58,107,.12); }
+        .campo .ajuda { font-size:.76rem; color:#6b7280; margin-top:.25rem; display:block; }
+        .campo-erro { display:block; color:#b91c1c; font-size:.76rem; margin-top:.25rem; }
+        .linha { display:flex; gap:.9rem; align-items:flex-end; }
+        .linha .campo { flex:0 0 150px; margin-bottom:0; }
+        .total-box { flex:1 1 auto; background:#1a3a6b; color:#fff; border-radius:6px; padding:.6rem .85rem; font-size:.87rem; }
+        .total-box strong { font-size:1.05rem; }
+        .info-box { background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; padding:.7rem .95rem;
+            border-radius:6px; font-size:.84rem; margin-bottom:1.05rem; }
+        .anexo-item { display:flex; align-items:center; justify-content:space-between; gap:.6rem;
+            background:#f0f9ff; border:1px solid #bfdbfe; border-radius:5px; padding:.4rem .7rem; margin-bottom:.3rem; }
+        .anexo-item a { color:#1d4ed8; text-decoration:none; font-size:.8rem; }
+        .anexo-item a:hover { text-decoration:underline; }
+        .anexo-item .tam { color:#6b7280; font-size:.74rem; }
+        .upload-area { border:2px dashed #cbd5e1; border-radius:8px; padding:1rem; text-align:center; background:#f9fafb; }
+        .upload-area:hover { border-color:#1a3a6b; background:#f0f9ff; }
+        .upload-area input[type=file] { display:block; margin:.5rem auto 0; max-width:320px; font-size:.82rem; }
+        .upload-area .formatos { font-size:.76rem; color:#6b7280; }
+        .acoes { display:flex; gap:.55rem; margin-top:1.3rem; }
+    </style>
+</head>
+<body>
+
+<header>
+    <nav class="navbar">
+        <span class="navbar-marca">IFBA — Atividades Complementares</span>
+        <div class="navbar-usuario">
+            <a th:href="@{/discente/atividades}" class="btn btn-secundario btn-sm">Cancelar</a>
+        </div>
+    </nav>
+</header>
+
+<main class="container">
+    <div class="form-card">
+
+        <h2>Editar registro</h2>
+        <p class="sub">Ajuste a descrição, a data, a quantidade de utilizações e os comprovantes enquanto o registro estiver pendente.</p>
+
+        <div th:if="${erro}" class="alerta alerta-erro" th:text="${erro}"></div>
+        <div th:if="${sucesso}" class="alerta alerta-sucesso" th:text="${sucesso}"></div>
+
+        <div class="info-box">
+            Tipo de atividade: <strong th:text="${registro.tipoDescricao}">Tipo</strong>
+            (<span th:text="${registro.breadcrumb}">Categoria</span>).
+            Cada utilização vale <strong th:text="${registro.valorUnitario} + 'h'">0h</strong>.
+            O tipo não pode ser alterado — se precisar mudar, exclua e registre novamente.
+        </div>
+
+        <form th:action="@{/discente/atividades/{id}(id=${registro.id})}"
+              th:object="${form}" method="post" enctype="multipart/form-data">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <input type="hidden" th:field="*{tipoAtividadeId}">
+
+            <div class="campo">
+                <label for="descricao">Descrição da atividade</label>
+                <textarea id="descricao" th:field="*{descricao}" maxlength="500" required></textarea>
+                <span class="ajuda">Até 500 caracteres.</span>
+                <span class="campo-erro" th:if="${#fields.hasErrors('descricao')}" th:errors="*{descricao}"></span>
+            </div>
+
+            <div class="linha" style="margin-bottom:.35rem;">
+                <div class="campo" style="flex:1;">
+                    <label for="dataInicio">Data de início</label>
+                    <input type="date" id="dataInicio" th:field="*{dataInicio}" required>
+                    <span class="campo-erro" th:if="${#fields.hasErrors('dataInicio')}" th:errors="*{dataInicio}"></span>
+                </div>
+                <div class="campo" style="flex:1;">
+                    <label for="dataFim">Data de término <span style="font-weight:400;color:#6b7280;">(opcional)</span></label>
+                    <input type="date" id="dataFim" th:field="*{dataFim}">
+                    <span class="campo-erro" th:if="${#fields.hasErrors('dataFim')}" th:errors="*{dataFim}"></span>
+                </div>
+            </div>
+            <span class="ajuda" style="display:block; margin-bottom:1.05rem;">
+                Preencha o término apenas se a atividade se estendeu por um período.
+                Deixe em branco para atividades de um dia só.
+            </span>
+
+            <div class="linha" style="margin-bottom:.35rem;">
+                <div class="campo">
+                    <label for="quantidadeUtilizacoes">Utilizações</label>
+                    <input type="number" id="quantidadeUtilizacoes" th:field="*{quantidadeUtilizacoes}" min="1" required>
+                </div>
+                <div class="total-box">
+                    Total deste registro: <strong id="total">—</strong>
+                </div>
+            </div>
+            <span class="ajuda" style="display:block; margin-bottom:1.05rem;">
+                Quantas utilizações do tipo o comprovante representa. O limite do barema é validado ao salvar.
+            </span>
+            <span class="campo-erro" th:if="${#fields.hasErrors('quantidadeUtilizacoes')}"
+                  th:errors="*{quantidadeUtilizacoes}"></span>
+
+            <div class="campo" th:if="${!#lists.isEmpty(registro.comprovantes)}">
+                <label>Comprovantes anexados</label>
+                <div class="anexo-item" th:each="c : ${registro.comprovantes}">
+                    <a th:href="@{/discente/atividades/comprovantes/{id}(id=${c.id})}"
+                       target="_blank" th:text="${c.nomeOriginal}">arquivo.pdf</a>
+                    <span class="tam" th:text="${c.tamanhoLegivel}">1 MB</span>
+                </div>
+                <span class="ajuda">O registro precisa manter ao menos um comprovante.</span>
+            </div>
+
+            <div class="campo">
+                <label>Anexar mais comprovantes</label>
+                <div class="upload-area">
+                    <div class="formatos">PDF, PNG ou JPG — no máximo 10 arquivos por registro</div>
+                    <input type="file" name="comprovantes" accept=".pdf,.png,.jpg,.jpeg" multiple>
+                </div>
+                <span class="ajuda">Opcional.</span>
+            </div>
+
+            <div class="acoes">
+                <button type="submit" class="btn btn-primario">Salvar alterações</button>
+                <a th:href="@{/discente/atividades}" class="btn btn-secundario">Cancelar</a>
+            </div>
+        </form>
+
+    </div>
+</main>
+
+<script th:inline="javascript">
+/*<![CDATA[*/
+const valorUnitario = /*[[${registro.valorUnitario}]]*/ 0;
+const campoQtd = document.getElementById('quantidadeUtilizacoes');
+const total = document.getElementById('total');
+
+function atualizarTotal() {
+  const q = parseInt(campoQtd.value) || 0;
+  total.textContent = q > 0 ? (q * valorUnitario) + ' horas' : '—';
+}
+campoQtd.addEventListener('input', atualizarTotal);
+const hoje = new Date().toISOString().split('T')[0];
+const campoInicio = document.getElementById('dataInicio');
+const campoFim = document.getElementById('dataFim');
+campoInicio.setAttribute('max', hoje);
+campoFim.setAttribute('max', hoje);
+if (campoInicio.value) campoFim.setAttribute('min', campoInicio.value);
+
+campoInicio.addEventListener('change', () => {
+  campoFim.setAttribute('min', campoInicio.value || '');
+  if (campoFim.value && campoInicio.value && campoFim.value < campoInicio.value) {
+    campoFim.value = '';
+  }
+});
+atualizarTotal();
+/*]]>*/
+</script>
+
+</body>
+</html>

@@ -17,13 +17,23 @@
         .card-num.atualizados { background: #dbeafe; color: #1e40af; }
         .card-num.ignorados { background: #f3f4f6; color: #4b5563; }
         .card-num.erros { background: #fee2e2; color: #991b1b; }
-        .erros-bloco { background: #fff; border: 1px solid #fecaca; border-radius: 8px; overflow: hidden; }
-        .erros-bloco h3 { background: #fef2f2; padding: 0.75rem 1.1rem; color: #991b1b; font-size: 0.9rem; font-weight: 600; border-bottom: 1px solid #fecaca; margin: 0; }
+        .nota-vazias { font-size: 0.8rem; color: #6b7280; margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid #f3f4f6; }
+
+        .bloco { background: #fff; border: 1px solid #e2e5ea; border-radius: 8px; overflow: hidden; margin-bottom: 1.5rem; }
+        .bloco h3 { padding: 0.75rem 1.1rem; font-size: 0.9rem; font-weight: 600; margin: 0; border-bottom: 1px solid #e2e5ea; }
+        .bloco.erro h3 { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+        .bloco.erro { border-color: #fecaca; }
+        .bloco.matriz h3 { background: #f9fafb; color: #1a3a6b; }
+        .bloco .ajuda { padding: 0.7rem 1.1rem; font-size: 0.82rem; color: #6b7280; background: #fafafa; border-bottom: 1px solid #f3f4f6; }
+
         table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
         th { padding: 0.65rem 1rem; text-align: left; font-weight: 500; color: #6b7280; font-size: 0.78rem; background: #fafafa; border-bottom: 1px solid #e2e5ea; }
         td { padding: 0.65rem 1rem; border-bottom: 1px solid #f3f4f6; color: #1f2937; }
         tr:last-child td { border-bottom: none; }
-        .sucesso-bloco { background: #dcfce7; border: 1px solid #86efac; border-radius: 8px; padding: 1rem 1.2rem; color: #166534; }
+        code { background: #f3f4f6; padding: 0.15rem 0.4rem; border-radius: 4px; font-size: 0.85em; }
+        .vinculado { color: #166534; font-weight: 500; }
+        .nao-vinculado { color: #92400e; }
+        .sucesso-bloco { background: #dcfce7; border: 1px solid #86efac; border-radius: 8px; padding: 1rem 1.2rem; color: #166534; margin-bottom: 1.5rem; }
         .acoes { margin-top: 1.5rem; display: flex; gap: 0.5rem; }
     </style>
 </head>
@@ -49,7 +59,7 @@
     <div class="resumo">
         <div class="resumo-modelo">
             Modelo de planilha identificado: <strong th:text="'Modelo ' + ${resultado.modeloDetectado}">Modelo 1</strong>
-            · Total de linhas processadas: <strong th:text="${resultado.totalProcessado}">0</strong>
+            · Linhas com dados: <strong th:text="${resultado.totalProcessado}">0</strong>
         </div>
         <div class="cards">
             <div class="card-num novos">
@@ -69,13 +79,48 @@
                 <div class="l">Erros</div>
             </div>
         </div>
+        <div class="nota-vazias" th:if="${resultado.linhasVazias > 0}">
+            <span th:text="${resultado.linhasVazias}">0</span> linha(s) sem conteúdo foram descartadas.
+            Planilhas exportadas costumam trazer linhas apenas formatadas — elas não são contadas como erro.
+        </div>
+    </div>
+
+    <!-- Diagnóstico do vínculo de barema -->
+    <div class="bloco matriz" th:if="${resultado.temMatrizes}">
+        <h3>Vínculo de barema pela coluna Matriz</h3>
+        <div class="ajuda" th:if="${resultado.matrizesSemBarema > 0}">
+            Para vincular automaticamente, cadastre o valor exato da Matriz no campo
+            <strong>Código de importação</strong> do barema correspondente. Enquanto isso,
+            o barema pode ser definido individualmente na tela de discentes.
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Valor na coluna Matriz</th>
+                    <th>Barema vinculado</th>
+                    <th style="width:110px;">Discentes</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="m : ${resultado.matrizes}">
+                    <td><code th:text="${m.valor}">1288</code></td>
+                    <td>
+                        <span th:if="${m.vinculado}" class="vinculado" th:text="${m.baremaNome}">PPC</span>
+                        <span th:unless="${m.vinculado}" class="nao-vinculado">
+                            Nenhum barema com este código
+                        </span>
+                    </td>
+                    <td th:text="${m.quantidadeDiscentes}">0</td>
+                </tr>
+            </tbody>
+        </table>
     </div>
 
     <div th:if="${resultado.sucesso}" class="sucesso-bloco">
         Importação concluída sem erros. Os discentes importados já podem completar o cadastro.
     </div>
 
-    <div th:unless="${resultado.sucesso}" class="erros-bloco">
+    <div th:unless="${resultado.sucesso}" class="bloco erro">
         <h3>Linhas com erro</h3>
         <table>
             <thead>
@@ -96,8 +141,8 @@
     </div>
 
     <div class="acoes">
-        <a th:href="@{/usuario/discentes/importar}" class="btn btn-primario">Nova importação</a>
-        <a th:href="@{/usuario/dashboard}" class="btn btn-secundario">Voltar ao painel</a>
+        <a th:href="@{/usuario/discentes}" class="btn btn-primario">Ver discentes</a>
+        <a th:href="@{/usuario/discentes/importar}" class="btn btn-secundario">Nova importação</a>
     </div>
 
 </main>

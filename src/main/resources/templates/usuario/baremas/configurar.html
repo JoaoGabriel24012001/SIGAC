@@ -23,28 +23,116 @@
         .secao-head .conta a { color: #1d4ed8; text-decoration: none; }
         .secao-head .conta a:hover { text-decoration: underline; }
 
+        /* ── Filtros ─────────────────────────────────────────────── */
+        .filtros { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 10px;
+                   background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; padding: 10px 12px; }
+        .filtro-campo { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 180px; }
+        .filtro-campo label { font-size: 11px; font-weight: 500; color: #6b7280; }
+        .filtro-campo select { padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 5px; font-size: 12.5px; background: #fff; }
+        .filtro-campo select:focus { outline: none; border-color: #1a3a6b; box-shadow: 0 0 0 2px rgba(26,58,107,.12); }
+        .filtro-campo select:disabled { background: #f3f4f6; color: #9ca3af; }
+        .btn-limpar { background: #fff; border: 1px solid #d1d5db; color: #6b7280; border-radius: 5px;
+                      padding: 6px 12px; font-size: 12px; cursor: pointer; height: 31px; }
+        .btn-limpar:hover { background: #f3f4f6; color: #374151; }
+        .filtro-info { font-size: 11.5px; color: #6b7280; margin: -4px 0 10px; }
+        .filtro-info strong { color: #1a3a6b; }
+
         .busca-wrap { position: relative; margin-bottom: 12px; }
         .busca-input { width: 100%; padding: 9px 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 13px; box-sizing: border-box; }
         .busca-input:focus { outline: none; border-color: #1a3a6b; box-shadow: 0 0 0 2px rgba(26,58,107,0.12); }
-        .dropdown { position: absolute; top: 100%; left: 0; right: 0; background: #fff; border: 1px solid #d1d5db; border-radius: 6px; margin-top: 2px; max-height: 200px; overflow-y: auto; z-index: 20; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .dropdown { position: absolute; top: 100%; left: 0; right: 0; background: #fff; border: 1px solid #d1d5db; border-radius: 6px; margin-top: 2px; max-height: 240px; overflow-y: auto; z-index: 20; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
         .dropdown.hidden { display: none; }
         .dropdown-item { padding: 9px 12px; font-size: 12.5px; cursor: pointer; border-bottom: 1px solid #f3f4f6; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
         .dropdown-item:last-child { border-bottom: none; }
         .dropdown-item:hover { background: #f0f9ff; }
         .dropdown-empty { padding: 14px; font-size: 12px; color: #6b7280; text-align: center; }
 
-        .chip { background: #f0f9ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 9px 12px; margin-bottom: 7px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-        .chip-titulo { font-size: 13px; font-weight: 500; color: #0c4a6e; }
-        .chip-badge { background: #fff; color: #1d4ed8; padding: 2px 8px; border-radius: 10px; font-size: 10.5px; border: 1px solid #bfdbfe; }
-        .chip-campos { display: flex; gap: 7px; align-items: center; margin-left: auto; flex-wrap: wrap; }
-        .chip-campos label { font-size: 11px; color: #6b7280; }
-        .chip-campos .sep { color: #9ca3af; font-weight: 600; font-size: 13px; }
-        .chip-campos .calc { background: #1a3a6b; color: #fff; padding: 4px 9px; border-radius: 4px; font-size: 11.5px; font-weight: 600; min-width: 38px; text-align: center; }
-        .chip-campos .calc.off { background: #e5e7eb; color: #9ca3af; }
+        /* ── Chips e ordenação ───────────────────────────────────── */
+        /* align-items: flex-start mantém o pegador e a ordem no topo quando
+           a descrição ocupa várias linhas. */
+        .chip { background: #f0f9ff; border: 1px solid #bfdbfe; border-radius: 6px; padding: 10px 12px;
+                margin-bottom: 7px; display: flex; align-items: flex-start; gap: 10px; }
+        /* min-width: 0 é o que permite ao filho flex quebrar a linha em vez
+           de esticar o container. */
+        .chip-corpo { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+        .chip-titulo { font-size: 13px; font-weight: 500; color: #0c4a6e; line-height: 1.45;
+                       word-break: break-word; overflow-wrap: anywhere; }
+        .chip-badge { background: #fff; color: #1d4ed8; padding: 2px 8px; border-radius: 10px;
+                      font-size: 10.5px; border: 1px solid #bfdbfe; align-self: flex-start;
+                      max-width: 100%; word-break: break-word; }
+        .chip-resumo { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 2px; }
+        .chip-resumo .rz { background: #fff; border: 1px solid #dbeafe; color: #475569;
+                           border-radius: 4px; padding: 2px 7px; font-size: 11px; }
+        .chip-resumo .rz-total { background: #1a3a6b; color: #fff; border-color: #1a3a6b; font-weight: 600; }
+        .chip-acoes { display: flex; align-items: center; gap: 2px; flex: 0 0 auto; }
+        .btn-editar { background: #fff; border: 1px solid #bfdbfe; color: #1d4ed8; border-radius: 5px;
+                      padding: 4px 10px; font-size: 11.5px; cursor: pointer; }
+        .btn-editar:hover { background: #e0f2fe; }
         .chip input[type=number] { width: 56px; padding: 4px 6px; border: 1px solid #d1d5db; border-radius: 4px; font-size: 12px; }
-        .chip select { padding: 4px 6px; border: 1px solid #d1d5db; border-radius: 4px; font-size: 12px; max-width: 130px; }
-        .chip-remover { background: transparent; border: none; color: #b91c1c; cursor: pointer; padding: 2px 6px; font-size: 18px; line-height: 1; }
+        .chip-campos { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+        .chip-campos label { font-size: 11px; color: #6b7280; }
+        .chip-remover { background: transparent; border: none; color: #b91c1c; cursor: pointer;
+                        padding: 2px 6px; font-size: 18px; line-height: 1; }
+
+        /* ── Modal de configuração do tipo ───────────────────────── */
+        .modal-fundo { position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 100;
+                       display: flex; align-items: center; justify-content: center; padding: 16px; }
+        .modal-fundo.hidden { display: none; }
+        .modal { background: #fff; border-radius: 10px; width: 100%; max-width: 520px;
+                 box-shadow: 0 20px 50px rgba(0,0,0,.25); max-height: 90vh; display: flex; flex-direction: column; }
+        .modal-topo { background: #1a3a6b; color: #fff; padding: 13px 18px; border-radius: 10px 10px 0 0;
+                      display: flex; justify-content: space-between; align-items: center; }
+        .modal-topo h4 { margin: 0; font-size: 14px; font-weight: 500; color: #fff; }
+        .modal-x { background: transparent; border: none; color: #c8d6ed; font-size: 22px; line-height: 1;
+                   cursor: pointer; padding: 0 4px; }
+        .modal-x:hover { color: #fff; }
+        .modal-corpo { padding: 16px 18px; overflow-y: auto; }
+        .modal-badge { display: inline-block; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
+                       border-radius: 10px; padding: 3px 10px; font-size: 11px; margin: 0 0 6px;
+                       word-break: break-word; max-width: 100%; }
+        .modal-desc { font-size: 13.5px; color: #0f172a; font-weight: 500; line-height: 1.45; margin: 0 0 14px;
+                      word-break: break-word; overflow-wrap: anywhere; }
+        .modal-campo { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+        .modal-campo label { font-size: 11.5px; font-weight: 500; color: #374151; }
+        .modal-campo select, .modal-campo input { padding: 8px 10px; border: 1px solid #d1d5db;
+                       border-radius: 6px; font-size: 13px; width: 100%; box-sizing: border-box; }
+        .modal-campo select:focus, .modal-campo input:focus { outline: none; border-color: #1a3a6b;
+                       box-shadow: 0 0 0 2px rgba(26,58,107,.12); }
+        .modal-linha { display: flex; gap: 12px; }
+        .modal-linha .modal-campo { flex: 1; }
+        .modal-total { background: #f0f9ff; border: 1px solid #bfdbfe; border-radius: 6px;
+                       padding: 9px 12px; font-size: 12.5px; color: #0c4a6e; }
+        .modal-total strong { color: #1a3a6b; font-size: 15px; }
+        .modal-erro { background: #fee2e2; border: 1px solid #fecaca; color: #991b1b; border-radius: 6px;
+                      padding: 8px 11px; font-size: 12px; margin-bottom: 12px; }
+        .modal-erro.hidden { display: none; }
+        .modal-acoes { padding: 12px 18px; border-top: 1px solid #e5e7eb; display: flex;
+                       justify-content: flex-end; gap: 8px; }
         .vazio-chip { font-size: 12px; color: #9ca3af; padding: 10px 0; text-align: center; font-style: italic; }
+        .grupo-cat { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+                     margin: 14px 0 6px; padding-bottom: 4px; border-bottom: 1px solid #e2e5ea; }
+        .grupo-cat:first-child { margin-top: 0; }
+        .grupo-pos { background: #1a3a6b; color: #fff; border-radius: 4px; font-size: 10.5px;
+                     font-weight: 600; padding: 2px 7px; }
+        .grupo-nome { font-size: 12.5px; font-weight: 600; color: #1a3a6b; }
+        .grupo-conta { font-size: 11px; color: #9ca3af; margin-left: auto; }
+        .grupo-alerta { font-size: 10.5px; color: #92400e; background: #fef3c7;
+                        border: 1px solid #fcd34d; border-radius: 4px; padding: 1px 7px; }
+        .grupo-vazio { font-size: 11.5px; color: #9ca3af; font-style: italic; padding: 4px 0 8px; }
+        .chips-ocultos { font-size: 11.5px; color: #92400e; background: #fef3c7; border: 1px solid #fcd34d;
+                         border-radius: 5px; padding: 6px 10px; margin-bottom: 7px; }
+
+        .chip-ordem { font-size: 11px; color: #6b7280; background: #fff; border: 1px solid #bfdbfe;
+                      border-radius: 4px; min-width: 24px; text-align: center; padding: 2px 4px; font-weight: 600; }
+        .chip-pegador { cursor: grab; color: #93a3b8; font-size: 15px; line-height: 1; padding: 0 2px;
+                        user-select: none; letter-spacing: -2px; }
+        .chip-pegador:active { cursor: grabbing; }
+        .chip.sem-arrasto .chip-pegador { cursor: not-allowed; opacity: .35; }
+        .chip.arrastando { opacity: .45; border-style: dashed; }
+        .chip.alvo-acima { box-shadow: 0 -3px 0 0 #1a3a6b; }
+        .chip.alvo-abaixo { box-shadow: 0 3px 0 0 #1a3a6b; }
+        .dica-ordem { font-size: 11.5px; color: #6b7280; margin: 0 0 8px; }
+        .dica-ordem.bloqueada { color: #92400e; }
 
         .derivada { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 6px; padding: 9px 12px; margin-bottom: 7px; display: flex; align-items: center; gap: 10px; }
         .derivada .nome { font-size: 13px; font-weight: 500; color: #374151; }
@@ -108,6 +196,9 @@
                        placeholder="Digite para buscar e adicionar categoria..." autocomplete="off">
                 <div class="dropdown hidden" id="dropdown-cat"></div>
             </div>
+            <p class="dica-ordem" id="dica-cat">
+                A ordem abaixo é a ordem de exibição do barema. Arraste pelo ⠿ para reorganizar.
+            </p>
             <div id="chips-cat">
                 <div class="vazio-chip">Nenhuma categoria vinculada. Use a busca acima para adicionar.</div>
             </div>
@@ -122,11 +213,36 @@
                     <a th:href="@{/usuario/tipos-atividade}" target="_blank">Gerenciar cadastros</a>
                 </span>
             </div>
+
+            <div class="filtros">
+                <div class="filtro-campo">
+                    <label for="filtro-cat-tipo">Filtrar por categoria</label>
+                    <select id="filtro-cat-tipo">
+                        <option value="">Todas as categorias</option>
+                    </select>
+                </div>
+                <div class="filtro-campo">
+                    <label for="filtro-sub-tipo">Filtrar por subcategoria</label>
+                    <select id="filtro-sub-tipo">
+                        <option value="">Todas as subcategorias</option>
+                    </select>
+                </div>
+                <button type="button" class="btn-limpar" id="limpar-filtros">Limpar filtros</button>
+            </div>
+
             <div class="busca-wrap">
                 <input type="text" class="busca-input" id="busca-tip"
                        placeholder="Digite para buscar e adicionar tipo de atividade..." autocomplete="off">
                 <div class="dropdown hidden" id="dropdown-tip"></div>
             </div>
+
+            <div class="filtro-info" id="info-tipos"></div>
+
+            <p class="dica-ordem" id="dica-tip">
+                Os tipos são numerados dentro de cada categoria. Arraste pelo ⠿ para reorganizar —
+                o movimento acontece dentro da própria categoria.
+            </p>
+
             <div id="chips-tip">
                 <div class="vazio-chip">Nenhum tipo de atividade vinculado.</div>
             </div>
@@ -140,7 +256,7 @@
             </div>
             <p class="nota-secao">
                 As subcategorias entram no barema automaticamente conforme você adiciona
-                tipos de atividade vinculados a elas.
+                tipos de atividade vinculados a elas. Não é necessário (nem possível) selecioná-las à parte.
             </p>
             <div id="chips-sub">
                 <div class="vazio-chip">Nenhuma subcategoria — adicione tipos vinculados a subcategorias.</div>
@@ -153,6 +269,50 @@
             <button type="submit" class="btn btn-primario">Salvar configuração do barema</button>
         </div>
     </form>
+
+    <!-- Modal de configuração do tipo de atividade.
+         Fica fora do <form> para que seus campos e botões não participem
+         do envio nem disparem submit acidental com Enter. -->
+    <div class="modal-fundo hidden" id="modal-tipo" role="dialog" aria-modal="true"
+         aria-labelledby="modal-titulo">
+      <div class="modal">
+        <div class="modal-topo">
+          <h4 id="modal-titulo">Configurar tipo de atividade</h4>
+          <button type="button" class="modal-x" id="modal-x" aria-label="Fechar">&times;</button>
+        </div>
+        <div class="modal-corpo">
+          <p class="modal-badge" id="modal-breadcrumb"></p>
+          <p class="modal-desc" id="modal-descricao"></p>
+
+          <div class="modal-erro hidden" id="modal-erro"></div>
+
+          <div class="modal-campo">
+            <label for="modal-unidade">Unidade</label>
+            <select id="modal-unidade"></select>
+          </div>
+
+          <div class="modal-linha">
+            <div class="modal-campo">
+              <label for="modal-valor">Valor por registro</label>
+              <input type="number" id="modal-valor" min="1" placeholder="Ex: 30">
+            </div>
+            <div class="modal-campo">
+              <label for="modal-usos">Máximo de utilizações</label>
+              <input type="number" id="modal-usos" min="1" placeholder="Ex: 2">
+            </div>
+          </div>
+
+          <div class="modal-total">
+            Máximo total no barema: <strong id="modal-total">—</strong>
+            <span style="color:#6b7280"> (valor por registro × utilizações)</span>
+          </div>
+        </div>
+        <div class="modal-acoes">
+          <button type="button" class="btn btn-secundario" id="modal-cancelar">Cancelar</button>
+          <button type="button" class="btn btn-primario" id="modal-confirmar">Adicionar ao barema</button>
+        </div>
+      </div>
+    </div>
 
     <!-- Para perfis sem permissão de edição: aviso -->
     <div sec:authorize="!hasRole('COORDENADOR')" class="alerta alerta-info"
@@ -180,9 +340,13 @@ const dadosUnidades      = lerJson(/*[[${unidadesJson}]]*/ '[]');
 const catVinculadas      = lerJson(/*[[${categoriasVinculadasJson}]]*/ '[]');
 const tipVinculados      = lerJson(/*[[${tiposVinculadosJson}]]*/ '[]');
 
+// A posição no array É a ordem de exibição. O backend recebe os itens na
+// ordem em que os campos ocultos são gerados e grava 1, 2, 3...
 const estado = { cat: [], tip: [] };
+const filtros = { categoriaId: '', subcategoriaId: '' };
 
 // ── Inicialização a partir do que já está salvo ─────────────────────────
+// O controller entrega as listas já ordenadas por ordem_exibicao.
 catVinculadas.forEach(cv => {
   const c = dadosCategorias.find(x => x.id === cv.categoriaId);
   if (c) estado.cat.push({ id: c.id, nome: c.nome, h: cv.horasMaximas });
@@ -191,7 +355,7 @@ tipVinculados.forEach(tv => {
   const t = dadosTipos.find(x => x.id === tv.tipoAtividadeId);
   if (t) estado.tip.push({
     id: t.id, descricao: t.descricao, breadcrumb: t.breadcrumb,
-    subcategoriaId: t.subcategoriaId,
+    categoriaId: t.categoriaId, subcategoriaId: t.subcategoriaId,
     unidadeId: tv.unidadeId, valor: tv.valorPorRegistro, usos: tv.maxUtilizacoes
   });
 });
@@ -201,6 +365,10 @@ const $ = sel => document.querySelector(sel);
 function escapeHtml(s) {
   return String(s == null ? '' : s)
     .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function filtroAtivo() {
+  return !!(filtros.categoriaId || filtros.subcategoriaId);
 }
 
 // ── Contadores ──────────────────────────────────────────────────────────
@@ -240,6 +408,142 @@ function renderSubcategorias() {
   ).join('');
 }
 
+// ── Arrastar e soltar ───────────────────────────────────────────────────
+let arrasto = null;   // { lista: 'cat'|'tip', idx: número }
+
+function limparMarcasDeAlvo() {
+  document.querySelectorAll('.chip.alvo-acima, .chip.alvo-abaixo')
+    .forEach(c => c.classList.remove('alvo-acima', 'alvo-abaixo'));
+}
+
+/** Move um item dentro do array de estado e re-renderiza. */
+function moverItem(lista, de, para) {
+  if (de === para || de == null || para == null) return;
+  const arr = estado[lista];
+  if (de < 0 || de >= arr.length || para < 0 || para >= arr.length) return;
+  const [item] = arr.splice(de, 1);
+  arr.splice(para, 0, item);
+  if (lista === 'cat') renderCategorias(); else renderTipos();
+  atualizarContadores();
+}
+
+/**
+ * Liga o chip ao arrasto. `idx` é a posição REAL no array de estado —
+ * com filtro ativo o arrasto fica desabilitado, então índice real e
+ * posição visual coincidem sempre que o arrasto está disponível.
+ */
+function ativarArrasto(chip, lista, idx, habilitado, grupo) {
+  chip.dataset.idx = idx;
+  if (!habilitado) {
+    chip.classList.add('sem-arrasto');
+    chip.draggable = false;
+    return;
+  }
+  chip.draggable = true;
+
+  chip.addEventListener('dragstart', e => {
+    arrasto = { lista: lista, idx: idx, grupo: grupo };
+    chip.classList.add('arrastando');
+    e.dataTransfer.effectAllowed = 'move';
+    // Firefox só inicia o arrasto se houver dado no dataTransfer
+    e.dataTransfer.setData('text/plain', String(idx));
+  });
+
+  chip.addEventListener('dragend', () => {
+    chip.classList.remove('arrastando');
+    limparMarcasDeAlvo();
+    arrasto = null;
+  });
+
+  chip.addEventListener('dragover', e => {
+    // Só aceita soltar dentro do mesmo grupo: um tipo pertence a uma
+    // categoria por definição, então mover entre grupos não faz sentido.
+    if (!arrasto || arrasto.lista !== lista || arrasto.idx === idx) return;
+    if (arrasto.grupo !== grupo) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    chip.classList.remove('alvo-acima', 'alvo-abaixo');
+    chip.classList.add(arrasto.idx > idx ? 'alvo-acima' : 'alvo-abaixo');
+  });
+
+  chip.addEventListener('dragleave', () => {
+    chip.classList.remove('alvo-acima', 'alvo-abaixo');
+  });
+
+  chip.addEventListener('drop', e => {
+    e.preventDefault();
+    limparMarcasDeAlvo();
+    if (!arrasto || arrasto.lista !== lista || arrasto.grupo !== grupo) return;
+    const de = arrasto.idx;
+    arrasto = null;
+    moverItem(lista, de, idx);
+  });
+}
+
+function atualizarDicaOrdem() {
+  const dica = $('#dica-tip');
+  if (!dica) return;
+  if (filtroAtivo()) {
+    dica.classList.add('bloqueada');
+    dica.textContent = 'Reordenar está desativado enquanto houver filtro — '
+      + 'limpe os filtros para arrastar os tipos.';
+  } else {
+    dica.classList.remove('bloqueada');
+    dica.textContent = 'Os tipos são numerados dentro de cada categoria. '
+      + 'Arraste pelo ⠿ para reorganizar — o movimento acontece dentro da própria categoria.';
+  }
+}
+
+// ── Filtros dos tipos ───────────────────────────────────────────────────
+
+/** categoriaId vem sempre preenchido no DTO (inclusive para tipos que
+ *  pendem de uma subcategoria), então o filtro por categoria já alcança
+ *  os tipos das subcategorias dela. */
+function passaFiltro(t) {
+  if (filtros.categoriaId && t.categoriaId !== filtros.categoriaId) return false;
+  if (filtros.subcategoriaId && t.subcategoriaId !== filtros.subcategoriaId) return false;
+  return true;
+}
+
+function popularFiltroCategorias() {
+  const sel = $('#filtro-cat-tipo');
+  if (!sel) return;
+  sel.innerHTML = '<option value="">Todas as categorias</option>'
+    + dadosCategorias.map(c =>
+        '<option value="' + escapeHtml(c.id) + '">' + escapeHtml(c.nome) + '</option>'
+      ).join('');
+}
+
+function popularFiltroSubcategorias() {
+  const sel = $('#filtro-sub-tipo');
+  if (!sel) return;
+  const disponiveis = filtros.categoriaId
+    ? dadosSubcategorias.filter(s => s.categoriaId === filtros.categoriaId)
+    : dadosSubcategorias;
+
+  const rotulo = s => filtros.categoriaId ? s.nome : s.categoriaNome + ' › ' + s.nome;
+
+  sel.innerHTML = '<option value="">Todas as subcategorias</option>'
+    + disponiveis.map(s =>
+        '<option value="' + escapeHtml(s.id) + '">' + escapeHtml(rotulo(s)) + '</option>'
+      ).join('');
+  sel.value = filtros.subcategoriaId || '';
+  sel.disabled = disponiveis.length === 0;
+}
+
+function atualizarInfoTipos() {
+  const el = $('#info-tipos');
+  if (!el) return;
+  const usados = estado.tip.map(s => s.id);
+  const noFiltro = dadosTipos.filter(passaFiltro);
+  const disponiveis = noFiltro.filter(t => !usados.includes(t.id)).length;
+  el.innerHTML = filtroAtivo()
+    ? 'Filtro ativo: <strong>' + noFiltro.length + '</strong> tipo(s) · <strong>'
+      + disponiveis + '</strong> ainda não vinculado(s)'
+    : '<strong>' + dadosTipos.length + '</strong> tipos no total · <strong>'
+      + disponiveis + '</strong> ainda não vinculado(s)';
+}
+
 // ── Categorias ──────────────────────────────────────────────────────────
 function renderCategorias() {
   const cont = $('#chips-cat');
@@ -253,12 +557,15 @@ function renderCategorias() {
     const chip = document.createElement('div');
     chip.className = 'chip';
     chip.innerHTML =
-      '<span class="chip-titulo">' + escapeHtml(item.nome) + '</span>'
+      '<span class="chip-pegador" title="Arraste para reordenar">&#10495;</span>'
+      + '<span class="chip-ordem">' + (idx + 1) + '</span>'
+      + '<span class="chip-titulo">' + escapeHtml(item.nome) + '</span>'
       + '<div class="chip-campos">'
       + '<label>Horas máx.</label>'
       + '<input type="number" min="1" value="' + (item.h || '') + '" data-idx="' + idx + '">'
       + '</div>'
       + '<button type="button" class="chip-remover" data-idx="' + idx + '" title="Remover">&times;</button>';
+    ativarArrasto(chip, 'cat', idx, true, null);
     cont.appendChild(chip);
   });
   cont.querySelectorAll('.chip-remover').forEach(btn => {
@@ -275,43 +582,125 @@ function renderCategorias() {
 }
 
 // ── Tipos ───────────────────────────────────────────────────────────────
+
+/**
+ * Agrupa os tipos vinculados por categoria, na ordem das categorias do
+ * barema. Cada grupo carrega o índice REAL de cada item em estado.tip,
+ * para que remover, editar e arrastar continuem agindo sobre o item certo.
+ * Tipos cuja categoria não está no barema caem num grupo de alerta no fim.
+ */
+function gruposDeTipos() {
+  const porCategoria = new Map();
+  estado.tip.forEach((item, idx) => {
+    const chave = item.categoriaId || 'sem-categoria';
+    if (!porCategoria.has(chave)) porCategoria.set(chave, []);
+    porCategoria.get(chave).push({ item: item, idx: idx });
+  });
+
+  const grupos = [];
+  estado.cat.forEach(c => {
+    grupos.push({ categoriaId: c.id, nome: c.nome,
+                  itens: porCategoria.get(c.id) || [], orfao: false });
+    porCategoria.delete(c.id);
+  });
+  porCategoria.forEach((itens, chave) => {
+    const c = dadosCategorias.find(x => x.id === chave);
+    grupos.push({ categoriaId: chave, nome: c ? c.nome : 'Categoria não identificada',
+                  itens: itens, orfao: true });
+  });
+  return grupos;
+}
+
 function renderTipos() {
   const cont = $('#chips-tip');
-  if (!cont) return;
+  if (!cont) { renderSubcategorias(); return; }
+
+  atualizarDicaOrdem();
+
   if (!estado.tip.length) {
     cont.innerHTML = '<div class="vazio-chip">Nenhum tipo de atividade vinculado.</div>';
     renderSubcategorias();
+    atualizarInfoTipos();
     return;
   }
+
+  const visiveis = estado.tip.filter(passaFiltro).length;
+  const ocultos = estado.tip.length - visiveis;
+
+  if (!visiveis) {
+    cont.innerHTML = '<div class="vazio-chip">Nenhum dos ' + estado.tip.length
+      + ' tipo(s) vinculado(s) corresponde ao filtro. Eles continuam salvos.</div>';
+    renderSubcategorias();
+    atualizarInfoTipos();
+    return;
+  }
+
   cont.innerHTML = '';
-  estado.tip.forEach((item, idx) => {
+  if (ocultos > 0) {
+    const aviso = document.createElement('div');
+    aviso.className = 'chips-ocultos';
+    aviso.textContent = ocultos + ' tipo(s) vinculado(s) fora do filtro — ocultos aqui, mas continuam no barema.';
+    cont.appendChild(aviso);
+  }
+
+  // Renderiza categoria por categoria. A numeração recomeça em 1 a cada
+  // grupo — é a mesma numeração da planilha do PPC. O data-idx continua
+  // apontando para a posição real em estado.tip.
+  const podeArrastar = !filtroAtivo();
+  gruposDeTipos().forEach((grupo, posGrupo) => {
+    const visiveisNoGrupo = grupo.itens.filter(x => passaFiltro(x.item));
+    if (!visiveisNoGrupo.length && filtroAtivo()) return;
+
+    const cab = document.createElement('div');
+    cab.className = 'grupo-cat';
+    cab.innerHTML =
+      (grupo.orfao ? '' : '<span class="grupo-pos">' + (posGrupo + 1) + '</span>')
+      + '<span class="grupo-nome">' + escapeHtml(grupo.nome) + '</span>'
+      + (grupo.orfao
+          ? '<span class="grupo-alerta">categoria não adicionada ao barema</span>' : '')
+      + '<span class="grupo-conta">' + grupo.itens.length + ' tipo(s)</span>';
+    cont.appendChild(cab);
+
+    if (!grupo.itens.length) {
+      const vazio = document.createElement('div');
+      vazio.className = 'grupo-vazio';
+      vazio.textContent = 'Nenhum tipo de atividade vinculado nesta categoria.';
+      cont.appendChild(vazio);
+      return;
+    }
+
+    grupo.itens.forEach((entrada, posNoGrupo) => {
+    const item = entrada.item;
+    const idx = entrada.idx;
+    if (!passaFiltro(item)) return;
     const chip = document.createElement('div');
     chip.className = 'chip';
-    const opts = dadosUnidades.map(u =>
-      '<option value="' + u.id + '"' + (u.id === item.unidadeId ? ' selected' : '') + '>'
-      + escapeHtml(u.descricao) + '</option>'
-    ).join('');
     const v = parseInt(item.valor) || 0;
     const u = parseInt(item.usos) || 0;
-    const total = v * u;
-    const calcDisplay = (v && u) ? total : '—';
-    const calcClass = (v && u) ? 'calc' : 'calc off';
+    const calcDisplay = (v && u) ? (v * u) : '—';
+    // Ordem visual: tag da categoria/subcategoria ACIMA da descrição,
+    // que quebra em várias linhas quando necessário.
     chip.innerHTML =
-      '<span class="chip-titulo">' + escapeHtml(item.descricao) + '</span>'
-      + '<span class="chip-badge">' + escapeHtml(item.breadcrumb) + '</span>'
-      + '<div class="chip-campos">'
-      + '<label>Unidade</label>'
-      + '<select data-idx="' + idx + '" data-campo="unidadeId">' + opts + '</select>'
-      + '<label>Valor</label>'
-      + '<input type="number" min="1" value="' + (item.valor || '') + '" data-idx="' + idx + '" data-campo="valor">'
-      + '<span class="sep">×</span>'
-      + '<label>Usos</label>'
-      + '<input type="number" min="1" value="' + (item.usos || '') + '" data-idx="' + idx + '" data-campo="usos">'
-      + '<span class="sep">=</span>'
-      + '<span class="' + calcClass + '">' + calcDisplay + '</span>'
+      '<span class="chip-pegador" title="' + (podeArrastar
+          ? 'Arraste para reordenar' : 'Limpe os filtros para reordenar') + '">&#10495;</span>'
+      + '<span class="chip-ordem">' + (posNoGrupo + 1) + '</span>'
+      + '<div class="chip-corpo">'
+      +   '<span class="chip-badge">' + escapeHtml(item.breadcrumb) + '</span>'
+      +   '<span class="chip-titulo">' + escapeHtml(item.descricao) + '</span>'
+      +   '<div class="chip-resumo">'
+      +     '<span class="rz">' + escapeHtml(nomeUnidade(item.unidadeId)) + '</span>'
+      +     '<span class="rz">' + (v || '—') + ' por registro</span>'
+      +     '<span class="rz">máx. ' + (u || '—') + ' utilizaç' + (u === 1 ? 'ão' : 'ões') + '</span>'
+      +     '<span class="rz rz-total">total ' + calcDisplay + '</span>'
+      +   '</div>'
       + '</div>'
-      + '<button type="button" class="chip-remover" data-idx="' + idx + '" title="Remover">&times;</button>';
+      + '<div class="chip-acoes">'
+      +   '<button type="button" class="btn-editar" data-idx="' + idx + '">Editar</button>'
+      +   '<button type="button" class="chip-remover" data-idx="' + idx + '" title="Remover">&times;</button>'
+      + '</div>';
+    ativarArrasto(chip, 'tip', idx, podeArrastar, grupo.categoriaId);
     cont.appendChild(chip);
+    });
   });
   cont.querySelectorAll('.chip-remover').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -319,26 +708,140 @@ function renderTipos() {
       renderTipos(); atualizarContadores();
     });
   });
-  cont.querySelectorAll('input[type=number], select').forEach(inp => {
-    inp.addEventListener('input', () => {
-      const i = parseInt(inp.dataset.idx);
-      estado.tip[i][inp.dataset.campo] = inp.value;
-      renderTipos(); // recalcula o "= total"
+  cont.querySelectorAll('.btn-editar').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const i = parseInt(btn.dataset.idx);
+      abrirModalTipo(estado.tip[i], i);
     });
   });
   renderSubcategorias();
+  atualizarInfoTipos();
+}
+
+// ── Modal de configuração do tipo ───────────────────────────────────────
+// contexto: { tipo, idx }  — idx null significa "adicionando um tipo novo"
+let modalCtx = null;
+
+function nomeUnidade(unidadeId) {
+  const u = dadosUnidades.find(x => x.id === unidadeId);
+  return u ? u.descricao : 'sem unidade';
+}
+
+function modalEl(id) { return document.getElementById(id); }
+
+function atualizarTotalModal() {
+  const alvo = modalEl('modal-total');
+  if (!alvo) return;
+  const v = parseInt(modalEl('modal-valor').value) || 0;
+  const u = parseInt(modalEl('modal-usos').value) || 0;
+  alvo.textContent = (v > 0 && u > 0) ? String(v * u) : '—';
+}
+
+function mostrarErroModal(msg) {
+  const el = modalEl('modal-erro');
+  if (!el) return;
+  if (!msg) { el.classList.add('hidden'); el.textContent = ''; return; }
+  el.textContent = msg;
+  el.classList.remove('hidden');
+}
+
+function abrirModalTipo(tipo, idx) {
+  const fundo = modalEl('modal-tipo');
+  if (!fundo) return;
+  modalCtx = { tipo: tipo, idx: (idx == null ? null : idx) };
+
+  modalEl('modal-breadcrumb').textContent = tipo.breadcrumb || '';
+  modalEl('modal-descricao').textContent = tipo.descricao || '';
+  modalEl('modal-titulo').textContent = (idx == null)
+    ? 'Adicionar tipo ao barema' : 'Editar tipo do barema';
+  modalEl('modal-confirmar').textContent = (idx == null)
+    ? 'Adicionar ao barema' : 'Salvar alterações';
+
+  const sel = modalEl('modal-unidade');
+  sel.innerHTML = '<option value="">Selecione a unidade</option>'
+    + dadosUnidades.map(u =>
+        '<option value="' + escapeHtml(u.id) + '">' + escapeHtml(u.descricao) + '</option>'
+      ).join('');
+  sel.value = (idx == null) ? '' : (tipo.unidadeId || '');
+  modalEl('modal-valor').value = (idx == null) ? '' : (tipo.valor || '');
+  modalEl('modal-usos').value = (idx == null) ? '' : (tipo.usos || '');
+
+  mostrarErroModal('');
+  atualizarTotalModal();
+  fundo.classList.remove('hidden');
+  sel.focus();
+}
+
+function fecharModal() {
+  const fundo = modalEl('modal-tipo');
+  if (fundo) fundo.classList.add('hidden');
+  modalCtx = null;
+}
+
+function confirmarModal() {
+  if (!modalCtx) return;
+  const unidadeId = modalEl('modal-unidade').value;
+  const valor = parseInt(modalEl('modal-valor').value);
+  const usos = parseInt(modalEl('modal-usos').value);
+
+  if (!unidadeId) { mostrarErroModal('Selecione a unidade.'); return; }
+  if (!(valor > 0)) { mostrarErroModal('O valor por registro deve ser maior que zero.'); return; }
+  if (!(usos > 0)) { mostrarErroModal('O máximo de utilizações deve ser maior que zero.'); return; }
+
+  if (modalCtx.idx == null) {
+    // Novo: entra no fim da lista (a ordem nasce da ordem de inserção)
+    const t = modalCtx.tipo;
+    estado.tip.push({
+      id: t.id, descricao: t.descricao, breadcrumb: t.breadcrumb,
+      categoriaId: t.categoriaId, subcategoriaId: t.subcategoriaId,
+      unidadeId: unidadeId, valor: valor, usos: usos
+    });
+  } else {
+    const item = estado.tip[modalCtx.idx];
+    item.unidadeId = unidadeId;
+    item.valor = valor;
+    item.usos = usos;
+  }
+  fecharModal();
+  renderTipos();
+  atualizarContadores();
+}
+
+function ligarModal() {
+  if (!modalEl('modal-tipo')) return;
+  modalEl('modal-confirmar').addEventListener('click', confirmarModal);
+  modalEl('modal-cancelar').addEventListener('click', fecharModal);
+  modalEl('modal-x').addEventListener('click', fecharModal);
+
+  // Clique no fundo escuro fecha; clique dentro do cartão não.
+  modalEl('modal-tipo').addEventListener('mousedown', e => {
+    if (e.target === modalEl('modal-tipo')) fecharModal();
+  });
+
+  ['modal-valor', 'modal-usos'].forEach(id => {
+    modalEl(id).addEventListener('input', atualizarTotalModal);
+  });
+
+  document.addEventListener('keydown', e => {
+    if (!modalCtx) return;
+    if (e.key === 'Escape') { e.preventDefault(); fecharModal(); }
+    if (e.key === 'Enter') { e.preventDefault(); confirmarModal(); }
+  });
 }
 
 // ── Autocomplete genérico ───────────────────────────────────────────────
-function configurarBusca(tipo, fonte, campoNome, aoAdicionar) {
+function configurarBusca(tipo, fonte, campoNome, aoAdicionar, filtroExtra) {
   const input = $('#busca-' + tipo);
   const drop = $('#dropdown-' + tipo);
+  if (!input || !drop) return { abrir: function () {} };
 
   function abrir(termo) {
     const idsUsados = estado[tipo].map(s => s.id);
     const t = (termo || '').toLowerCase();
     const matches = fonte.filter(d =>
-      !idsUsados.includes(d.id) && String(d[campoNome]).toLowerCase().includes(t)
+      !idsUsados.includes(d.id)
+      && String(d[campoNome]).toLowerCase().includes(t)
+      && (!filtroExtra || filtroExtra(d))
     );
     if (!matches.length) {
       drop.innerHTML = '<div class="dropdown-empty">Nenhum item encontrado</div>';
@@ -346,7 +849,7 @@ function configurarBusca(tipo, fonte, campoNome, aoAdicionar) {
       drop.innerHTML = matches.map(m => {
         const extra = (tipo === 'tip')
           ? '<span class="chip-badge">' + escapeHtml(m.breadcrumb) + '</span>' : '';
-        return '<div class="dropdown-item" data-id="' + m.id + '"><span>'
+        return '<div class="dropdown-item" data-id="' + escapeHtml(m.id) + '"><span>'
           + escapeHtml(m[campoNome]) + '</span>' + extra + '</div>';
       }).join('');
       drop.querySelectorAll('.dropdown-item').forEach(it => {
@@ -364,24 +867,64 @@ function configurarBusca(tipo, fonte, campoNome, aoAdicionar) {
   input.addEventListener('focus', () => abrir(input.value));
   input.addEventListener('input', () => abrir(input.value));
   input.addEventListener('blur', () => setTimeout(() => drop.classList.add('hidden'), 150));
+
+  return { abrir: abrir, input: input, drop: drop };
 }
 
-// ── Geração dos campos ocultos no envio ─────────────────────────────────
+// ── Montagem ────────────────────────────────────────────────────────────
 const form = $('#form-config');
 if (form) {
+  // Item novo entra no fim da lista — a ordem nasce da ordem de inserção.
   configurarBusca('cat', dadosCategorias, 'nome', (c) => {
     estado.cat.push({ id: c.id, nome: c.nome, h: '' });
     renderCategorias(); atualizarContadores();
   });
-  configurarBusca('tip', dadosTipos, 'descricao', (t) => {
-    estado.tip.push({
-      id: t.id, descricao: t.descricao, breadcrumb: t.breadcrumb,
-      subcategoriaId: t.subcategoriaId,
-      unidadeId: (dadosUnidades[0] ? dadosUnidades[0].id : null), valor: '', usos: ''
-    });
-    renderTipos(); atualizarContadores();
-  });
 
+  // Escolher na busca não adiciona direto: abre o modal para preencher
+  // unidade, valor e utilizações. Cancelar não inclui o tipo.
+  const buscaTipos = configurarBusca('tip', dadosTipos, 'descricao', (t) => {
+    abrirModalTipo(t, null);
+  }, passaFiltro);
+
+  ligarModal();
+
+  popularFiltroCategorias();
+  popularFiltroSubcategorias();
+
+  const selCat = $('#filtro-cat-tipo');
+  const selSub = $('#filtro-sub-tipo');
+  const btnLimpar = $('#limpar-filtros');
+
+  if (selCat) {
+    selCat.addEventListener('change', () => {
+      filtros.categoriaId = selCat.value;
+      filtros.subcategoriaId = '';   // troca de categoria zera a subcategoria
+      popularFiltroSubcategorias();
+      renderTipos();                 // o filtro também vale para os já vinculados
+      buscaTipos.abrir(buscaTipos.input ? buscaTipos.input.value : '');
+      if (buscaTipos.input) buscaTipos.input.focus();
+    });
+  }
+  if (selSub) {
+    selSub.addEventListener('change', () => {
+      filtros.subcategoriaId = selSub.value;
+      renderTipos();
+      buscaTipos.abrir(buscaTipos.input ? buscaTipos.input.value : '');
+      if (buscaTipos.input) buscaTipos.input.focus();
+    });
+  }
+  if (btnLimpar) {
+    btnLimpar.addEventListener('click', () => {
+      filtros.categoriaId = '';
+      filtros.subcategoriaId = '';
+      if (selCat) selCat.value = '';
+      popularFiltroSubcategorias();
+      renderTipos();
+      if (buscaTipos.input) buscaTipos.input.value = '';
+    });
+  }
+
+  // Campos ocultos no envio: a POSIÇÃO no array vira a ordem no banco.
   form.addEventListener('submit', function () {
     const cont = $('#hidden-container');
     cont.innerHTML = '';
@@ -407,6 +950,7 @@ if (form) {
 renderCategorias();
 renderTipos();
 atualizarContadores();
+atualizarInfoTipos();
 /*]]>*/
 </script>
 

@@ -1,6 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -26,9 +25,16 @@
 
     <section class="boas-vindas">
         <h2>Olá, <span th:text="${discente.nome}">Discente</span></h2>
-        <p>
+
+        <p th:if="${barema != null}">
             Barema: <strong th:text="${barema.nome}">PPC</strong> &mdash;
             Carga horária exigida: <strong th:text="${barema.horasTotaisExigidas}">0</strong>h
+        </p>
+
+        <p th:if="${barema == null}"
+           style="background:#fef3c7;border:1px solid #fcd34d;color:#92400e;padding:.75rem 1rem;border-radius:6px;font-size:.9rem;">
+            Você ainda não possui um barema vinculado. Procure a coordenação do curso
+            para liberar o registro de atividades.
         </p>
     </section>
 
@@ -36,14 +42,8 @@
 
         <div class="card">
             <h3>Minhas atividades</h3>
-            <p>Registre e acompanhe suas atividades complementares.</p>
+            <p>Registre suas atividades complementares e anexe os comprovantes.</p>
             <a th:href="@{/discente/atividades}" class="btn btn-primario">Ver atividades</a>
-        </div>
-
-        <div class="card">
-            <h3>Submissões</h3>
-            <p>Envie suas atividades para análise da coordenação.</p>
-            <a th:href="@{/discente/submissoes}" class="btn btn-primario">Ver submissões</a>
         </div>
 
         <div class="card">

@@ -18,4 +18,12 @@ public interface DiscenteService {
     DiscenteResponse buscarPorMatricula(String matricula);
 
     List<DiscenteListaResponse> listar(String termo);
+
+    /**
+     * Define ou remove o barema de um discente.
+     *
+     * @param baremaId identificador do barema; nulo remove o vínculo atual.
+     * @return o nome do discente, para compor a mensagem de confirmação.
+     */
+    String alterarBarema(UUID discenteId, UUID baremaId);
 }

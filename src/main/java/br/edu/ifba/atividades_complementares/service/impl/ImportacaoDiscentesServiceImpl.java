@@ -1,8 +1,11 @@
 package br.edu.ifba.atividades_complementares.service.impl;
 
 import java.io.InputStream;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Optional;
+import java.util.Map;
+import java.util.UUID;
 
 import org.apache.poi.hssf.usermodel.HSSFWorkbook;
 import org.apache.poi.ss.usermodel.Row;
@@ -10,13 +13,13 @@ import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import br.edu.ifba.atividades_complementares.dto.response.MatrizEncontrada;
 import br.edu.ifba.atividades_complementares.dto.response.ResultadoImportacao;
 import br.edu.ifba.atividades_complementares.exception.NegocioException;
-import br.edu.ifba.atividades_complementares.model.Discente;
-import br.edu.ifba.atividades_complementares.repository.DiscenteRepository;
+import br.edu.ifba.atividades_complementares.model.Barema;
+import br.edu.ifba.atividades_complementares.repository.BaremaRepository;
 import br.edu.ifba.atividades_complementares.service.ImportacaoDiscentesService;
 import lombok.RequiredArgsConstructor;
 
@@ -24,21 +27,22 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ImportacaoDiscentesServiceImpl implements ImportacaoDiscentesService {
 
-    private final DiscenteRepository discenteRepository;
+    // NOTA: este service NAO e @Transactional. Cada linha e persistida pelo
+    // helper em uma transacao independente (REQUIRES_NEW), de modo que uma
+    // linha com erro nao derrube as demais.
+    private final ImportacaoDiscentePersistencia persistencia;
+    private final BaremaRepository baremaRepository;
 
-    // Aliases das colunas que sabemos ler.
-    // Como o mapper já normaliza acentos/maiúsculas, escrevemos formas comuns.
     private static final List<String> COL_MATRICULA = List.of("matricula", "matrícula");
     private static final List<String> COL_NOME = List.of("nome");
     private static final List<String> COL_EMAIL_ACAD = List.of("email academico", "e-mail academico", "email acadêmico", "e-mail acadêmico");
     private static final List<String> COL_EMAIL_PESS = List.of("email pessoal", "e-mail pessoal");
+    private static final List<String> COL_MATRIZ = List.of("matriz");
 
-    // Marcas para identificar cada modelo
     private static final List<String> MARCA_MODELO_1 = List.of("ano/periodo letivo", "ano/período letivo", "ano periodo letivo");
     private static final List<String> MARCA_MODELO_2 = List.of("cpf");
 
     @Override
-    @Transactional
     public ResultadoImportacao importar(MultipartFile arquivo) {
         validarArquivo(arquivo);
 
@@ -65,13 +69,36 @@ public class ImportacaoDiscentesServiceImpl implements ImportacaoDiscentesServic
             int idxNome = mapper.indiceDe(COL_NOME);
             int idxEmailAcad = mapper.indiceDe(COL_EMAIL_ACAD);
             int idxEmailPess = mapper.indiceDe(COL_EMAIL_PESS);
+            int idxMatriz = mapper.indiceDe(COL_MATRIZ);
 
-            // Itera as linhas (a partir da segunda — a primeira é cabeçalho)
+            // Códigos de importação dos baremas, para casar com a coluna Matriz
+            Map<String, UUID> baremasPorCodigo = montarMapaBaremas();
+            Map<UUID, String> nomeDoBarema = montarNomesBaremas();
+
+            // Registra os valores de Matriz encontrados, para diagnóstico na tela
+            Map<String, MatrizAcumulada> matrizes = new LinkedHashMap<>();
+
             for (int i = 1; i <= sheet.getLastRowNum(); i++) {
                 Row row = sheet.getRow(i);
-                if (row == null) continue;
+
+                // Linhas apenas formatadas, sem conteúdo, são descartadas aqui.
+                // Elas existem no arquivo e entram na contagem de linhas da
+                // planilha, mas não representam discentes.
+                if (mapper.linhaVazia(row)) {
+                    resultado.setLinhasVazias(resultado.getLinhasVazias() + 1);
+                    continue;
+                }
+
                 processarLinha(row, i + 1, idxMatricula, idxNome, idxEmailAcad, idxEmailPess,
-                        mapper, resultado);
+                        idxMatriz, baremasPorCodigo, matrizes, mapper, resultado);
+            }
+
+            // Consolida o diagnóstico das matrizes
+            for (MatrizAcumulada m : matrizes.values()) {
+                resultado.getMatrizes().add(new MatrizEncontrada(
+                        m.valorOriginal,
+                        m.baremaId != null ? nomeDoBarema.get(m.baremaId) : null,
+                        m.quantidade));
             }
 
         } catch (NegocioException ex) {
@@ -84,7 +111,7 @@ public class ImportacaoDiscentesServiceImpl implements ImportacaoDiscentesServic
     }
 
     // ────────────────────────────────────────────────────────────────────────
-    // Validações de alto nível
+    // Validações e leitura
     // ────────────────────────────────────────────────────────────────────────
 
     private void validarArquivo(MultipartFile arquivo) {
@@ -99,7 +126,6 @@ public class ImportacaoDiscentesServiceImpl implements ImportacaoDiscentesServic
         if (!nomeLower.endsWith(".xls") && !nomeLower.endsWith(".xlsx")) {
             throw new NegocioException("Formato não suportado. Envie um arquivo .xls ou .xlsx.");
         }
-        // Limite defensivo: 5 MB
         if (arquivo.getSize() > 5 * 1024 * 1024) {
             throw new NegocioException("Arquivo muito grande (máximo 5 MB).");
         }
@@ -112,11 +138,6 @@ public class ImportacaoDiscentesServiceImpl implements ImportacaoDiscentesServic
         return new HSSFWorkbook(is);
     }
 
-    /**
-     * Detecta se a planilha segue o Modelo 1 ou o Modelo 2.
-     * Em ambos os modelos exigimos matrícula e nome.
-     * A diferenciação é feita por colunas-marca exclusivas de cada modelo.
-     */
     private int detectarModelo(PlanilhaColunaMapper mapper) {
         if (!mapper.temColuna(COL_MATRICULA)) {
             throw new NegocioException("Coluna obrigatória \"Matrícula\" não encontrada na planilha.");
@@ -137,6 +158,26 @@ public class ImportacaoDiscentesServiceImpl implements ImportacaoDiscentesServic
         );
     }
 
+    /** Baremas que possuem código de importação, indexados pelo código normalizado. */
+    private Map<String, UUID> montarMapaBaremas() {
+        Map<String, UUID> mapa = new HashMap<>();
+        for (Barema b : baremaRepository.findAll()) {
+            String cod = b.getCodImportacao();
+            if (cod != null && !cod.isBlank()) {
+                mapa.put(normalizarCodigo(cod), b.getId());
+            }
+        }
+        return mapa;
+    }
+
+    private Map<UUID, String> montarNomesBaremas() {
+        Map<UUID, String> mapa = new HashMap<>();
+        for (Barema b : baremaRepository.findAll()) {
+            mapa.put(b.getId(), b.getNome());
+        }
+        return mapa;
+    }
+
     // ────────────────────────────────────────────────────────────────────────
     // Processamento de uma linha
     // ────────────────────────────────────────────────────────────────────────
@@ -144,21 +185,13 @@ public class ImportacaoDiscentesServiceImpl implements ImportacaoDiscentesServic
     private void processarLinha(Row row, int numeroLinha,
                                 int idxMatricula, int idxNome,
                                 int idxEmailAcad, int idxEmailPess,
+                                int idxMatriz, Map<String, UUID> baremasPorCodigo,
+                                Map<String, MatrizAcumulada> matrizes,
                                 PlanilhaColunaMapper mapper,
                                 ResultadoImportacao resultado) {
         String matricula = mapper.lerString(row, idxMatricula);
         String nome = mapper.lerString(row, idxNome);
 
-        if (matricula == null) {
-            resultado.registrarErro(numeroLinha, "—", "Matrícula vazia.");
-            return;
-        }
-        if (nome == null) {
-            resultado.registrarErro(numeroLinha, matricula, "Nome vazio.");
-            return;
-        }
-
-        // E-mail acadêmico tem prioridade sobre o pessoal
         String email = null;
         if (idxEmailAcad >= 0) {
             email = mapper.lerString(row, idxEmailAcad);
@@ -167,42 +200,65 @@ public class ImportacaoDiscentesServiceImpl implements ImportacaoDiscentesServic
             email = mapper.lerString(row, idxEmailPess);
         }
 
+        if (matricula == null) {
+            resultado.registrarErro(numeroLinha, "—", "Matrícula ausente na linha.");
+            return;
+        }
+        if (nome == null) {
+            resultado.registrarErro(numeroLinha, matricula, "Nome ausente na linha.");
+            return;
+        }
+
+        // Casamento do barema pela coluna "Matriz" (presente no Modelo 2).
+        UUID baremaId = null;
+        if (idxMatriz >= 0) {
+            String matriz = mapper.lerString(row, idxMatriz);
+            if (matriz != null) {
+                baremaId = baremasPorCodigo.get(normalizarCodigo(matriz));
+
+                MatrizAcumulada acumulada = matrizes.computeIfAbsent(
+                        normalizarCodigo(matriz), k -> new MatrizAcumulada(matriz));
+                acumulada.baremaId = baremaId;
+                acumulada.quantidade++;
+            }
+        }
+
         try {
-            Optional<Discente> existenteOpt = discenteRepository.findByMatricula(matricula);
-
-            if (existenteOpt.isPresent()) {
-                // Já existe: atualiza nome/email mas mantém senha
-                Discente existente = existenteOpt.get();
-                boolean alterou = false;
-
-                if (!nome.equals(existente.getNome())) {
-                    existente.setNome(nome);
-                    alterou = true;
-                }
-                if (email != null && !email.equals(existente.getEmail())) {
-                    existente.setEmail(email);
-                    alterou = true;
-                }
-
-                if (alterou) {
-                    discenteRepository.save(existente);
-                    resultado.setAtualizados(resultado.getAtualizados() + 1);
-                } else {
-                    resultado.setIgnorados(resultado.getIgnorados() + 1);
-                }
-            } else {
-                // Novo: cria sem senha (preenchida apenas quando o discente
-                // concluir o próprio cadastro)
-                Discente novo = Discente.builder()
-                        .matricula(matricula)
-                        .nome(nome)
-                        .email(email)
-                        .build();
-                discenteRepository.save(novo);
-                resultado.setNovos(resultado.getNovos() + 1);
+            var acao = persistencia.salvarOuAtualizar(matricula, nome, email, baremaId);
+            switch (acao) {
+                case NOVO -> resultado.setNovos(resultado.getNovos() + 1);
+                case ATUALIZADO -> resultado.setAtualizados(resultado.getAtualizados() + 1);
+                case IGNORADO -> resultado.setIgnorados(resultado.getIgnorados() + 1);
             }
         } catch (Exception ex) {
-            resultado.registrarErro(numeroLinha, matricula, "Erro ao salvar: " + ex.getMessage());
+            resultado.registrarErro(numeroLinha, matricula, "Erro ao salvar: " + causaRaiz(ex));
+        }
+    }
+
+    /** Normaliza para casamento tolerante: trim, minúsculas e espaços colapsados. */
+    private String normalizarCodigo(String s) {
+        if (s == null) return "";
+        return s.trim().toLowerCase().replaceAll("\\s+", " ");
+    }
+
+    /** Extrai a mensagem mais interna de uma cadeia de excecoes. */
+    private String causaRaiz(Throwable ex) {
+        Throwable atual = ex;
+        while (atual.getCause() != null && atual.getCause() != atual) {
+            atual = atual.getCause();
+        }
+        String msg = atual.getMessage();
+        return (msg == null || msg.isBlank()) ? atual.getClass().getSimpleName() : msg;
+    }
+
+    /** Acumulador interno para o diagnóstico das matrizes. */
+    private static class MatrizAcumulada {
+        final String valorOriginal;
+        UUID baremaId;
+        int quantidade;
+
+        MatrizAcumulada(String valorOriginal) {
+            this.valorOriginal = valorOriginal;
         }
     }
 }

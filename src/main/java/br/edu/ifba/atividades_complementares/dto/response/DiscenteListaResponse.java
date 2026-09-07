@@ -6,7 +6,9 @@ import java.util.UUID;
 
 /**
  * Usado na tela de gestão de discentes. Inclui o status do cadastro
- * (pré-cadastrado vs. completo), derivado da presença da senha.
+ * (pré-cadastrado vs. completo), derivado da presença da senha, e o
+ * identificador do barema, necessário para pré-selecionar o item no
+ * seletor de alteração.
  */
 public record DiscenteListaResponse(
         UUID id,
@@ -14,6 +16,7 @@ public record DiscenteListaResponse(
         String email,
         String matricula,
         String telefone,
+        UUID baremaId,
         String baremaNome,
         boolean cadastroCompleto
 ) {
@@ -24,6 +27,7 @@ public record DiscenteListaResponse(
                 d.getEmail(),
                 d.getMatricula(),
                 d.getTelefone(),
+                d.getBarema() != null ? d.getBarema().getId() : null,
                 d.getBarema() != null ? d.getBarema().getNome() : null,
                 d.getSenhaHash() != null
         );

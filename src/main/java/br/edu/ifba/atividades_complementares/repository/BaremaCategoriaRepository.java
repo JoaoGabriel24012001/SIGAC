@@ -14,6 +14,9 @@ public interface BaremaCategoriaRepository extends JpaRepository<BaremaCategoria
 
     List<BaremaCategoria> findByBaremaId(UUID baremaId);
 
+    /** Categorias do barema na ordem definida pelo coordenador. */
+    List<BaremaCategoria> findByBaremaIdOrderByOrdemExibicaoAsc(UUID baremaId);
+
     void deleteByBaremaIdAndCategoriaId(UUID baremaId, UUID categoriaId);
 
     void deleteByBaremaId(UUID baremaId);

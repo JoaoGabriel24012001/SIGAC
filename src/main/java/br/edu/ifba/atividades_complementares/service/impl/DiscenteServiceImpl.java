@@ -12,7 +12,9 @@ import br.edu.ifba.atividades_complementares.dto.response.DiscenteListaResponse;
 import br.edu.ifba.atividades_complementares.dto.response.DiscenteResponse;
 import br.edu.ifba.atividades_complementares.exception.NegocioException;
 import br.edu.ifba.atividades_complementares.exception.RecursoNaoEncontradoException;
+import br.edu.ifba.atividades_complementares.model.Barema;
 import br.edu.ifba.atividades_complementares.model.Discente;
+import br.edu.ifba.atividades_complementares.repository.BaremaRepository;
 import br.edu.ifba.atividades_complementares.repository.DiscenteRepository;
 import br.edu.ifba.atividades_complementares.service.DiscenteService;
 import lombok.RequiredArgsConstructor;
@@ -22,14 +24,16 @@ import lombok.RequiredArgsConstructor;
 public class DiscenteServiceImpl implements DiscenteService {
 
     private final DiscenteRepository discenteRepository;
+    private final BaremaRepository baremaRepository;
     private final PasswordEncoder passwordEncoder;
 
     /**
      * Conclui o cadastro de um discente previamente importado pela coordenação.
      *
      * O barema NÃO é escolhido pelo discente: ele é atribuído na importação
-     * (casamento da coluna "Matriz" com o código do barema). Aqui apenas
-     * definimos nome, e-mail, telefone e senha, preservando o barema existente.
+     * (casamento da coluna "Matriz" com o código do barema) ou definido pela
+     * coordenação. Aqui apenas definimos nome, e-mail, telefone e senha,
+     * preservando o barema existente.
      */
     @Override
     @Transactional
@@ -60,13 +64,33 @@ public class DiscenteServiceImpl implements DiscenteService {
             }
         });
 
-        // 4. Completa o pré-cadastro (barema preservado da importação)
+        // 4. Completa o pré-cadastro (barema preservado)
         discente.setNome(request.nome());
         discente.setEmail(request.email());
         discente.setSenhaHash(passwordEncoder.encode(request.senha()));
         discente.setTelefone(request.telefone());
 
         return DiscenteResponse.de(discenteRepository.save(discente));
+    }
+
+    @Override
+    @Transactional
+    public String alterarBarema(UUID discenteId, UUID baremaId) {
+        Discente discente = discenteRepository.findById(discenteId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException(
+                        "Discente", discenteId.toString()));
+
+        if (baremaId == null) {
+            discente.setBarema(null);
+        } else {
+            Barema barema = baremaRepository.findById(baremaId)
+                    .orElseThrow(() -> new RecursoNaoEncontradoException(
+                            "Barema", baremaId.toString()));
+            discente.setBarema(barema);
+        }
+
+        discenteRepository.save(discente);
+        return discente.getNome();
     }
 
     @Override

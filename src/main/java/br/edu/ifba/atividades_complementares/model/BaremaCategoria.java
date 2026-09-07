@@ -38,4 +38,8 @@ public class BaremaCategoria {
 
     @Column(name = "horas_maximas", nullable = false)
     private Integer horasMaximas;
+
+    /** Posição desta categoria na exibição do barema (1 = primeira). */
+    @Column(name = "ordem_exibicao", nullable = false)
+    private Integer ordemExibicao;
 }

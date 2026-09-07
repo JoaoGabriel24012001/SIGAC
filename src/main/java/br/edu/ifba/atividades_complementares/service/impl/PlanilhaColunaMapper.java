@@ -47,6 +47,24 @@ public class PlanilhaColunaMapper {
     }
 
     /**
+     * Verdadeiro quando a linha não possui nenhum conteúdo em nenhuma coluna.
+     *
+     * Planilhas exportadas costumam trazer centenas de linhas apenas
+     * formatadas, sem dado algum. Elas existem no arquivo — e por isso entram
+     * na contagem de linhas — mas não devem ser processadas nem contadas como
+     * erro.
+     */
+    public boolean linhaVazia(Row row) {
+        if (row == null) return true;
+        short primeira = row.getFirstCellNum();
+        if (primeira < 0) return true;               // linha sem nenhuma célula
+        for (int c = primeira; c < row.getLastCellNum(); c++) {
+            if (lerString(row, c) != null) return false;
+        }
+        return true;
+    }
+
+    /**
      * Lê o valor de uma célula como string limpa.
      * Trata os casos: string, numérico (matrícula vem como número às vezes),
      * fórmula e blank.
@@ -60,14 +78,20 @@ public class PlanilhaColunaMapper {
             case NUMERIC -> {
                 double n = cell.getNumericCellValue();
                 // Se for inteiro, formata sem casas decimais (matrícula 20241234567)
-                if (n == Math.floor(n)) yield String.valueOf((long) n);
+                if (n == Math.floor(n) && !Double.isInfinite(n)) yield String.valueOf((long) n);
                 else yield String.valueOf(n);
             }
+            case BOOLEAN -> String.valueOf(cell.getBooleanCellValue());
             case FORMULA -> {
-                if (cell.getCachedFormulaResultType() == CellType.NUMERIC) {
-                    yield String.valueOf((long) cell.getNumericCellValue());
+                try {
+                    if (cell.getCachedFormulaResultType() == CellType.NUMERIC) {
+                        double n = cell.getNumericCellValue();
+                        yield (n == Math.floor(n)) ? String.valueOf((long) n) : String.valueOf(n);
+                    }
+                    yield cell.getStringCellValue();
+                } catch (Exception ex) {
+                    yield null;
                 }
-                yield cell.getStringCellValue();
             }
             default -> null;
         };

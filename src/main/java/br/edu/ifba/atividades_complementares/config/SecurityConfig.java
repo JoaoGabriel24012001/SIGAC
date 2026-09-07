@@ -112,7 +112,7 @@ public class SecurityConfig {
     public SecurityFilterChain publicFilterChain(HttpSecurity http) throws Exception {
         http
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/css/**", "/js/**", "/images/**").permitAll()
+                .requestMatchers("/css/**", "/js/**", "/images/**", "/recuperar-senha", "/redefinir-senha").permitAll()
                 .requestMatchers("/", "/error", "/erro/**").permitAll()
                 .anyRequest().authenticated()
             );

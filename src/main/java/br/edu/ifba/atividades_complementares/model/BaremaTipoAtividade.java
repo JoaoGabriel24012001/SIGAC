@@ -48,4 +48,8 @@ public class BaremaTipoAtividade {
 
     @Column(name = "max_utilizacoes", nullable = false)
     private Integer maxUtilizacoes;
+
+    /** Posição deste tipo na exibição do barema (1 = primeiro). */
+    @Column(name = "ordem_exibicao", nullable = false)
+    private Integer ordemExibicao;
 }
