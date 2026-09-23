@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${triagem.preAnalise} ? 'Pré-análise — IFBA' : 'Conferência — IFBA'">Triagem</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <style>
+        .cabecalho { background:#1a3a6b; color:#fff; padding:16px 20px; border-radius:8px 8px 0 0; }
+        .cabecalho h2 { color:#fff; font-size:17px; font-weight:500; margin:0 0 6px; }
+        .cabecalho .meta { display:flex; gap:22px; font-size:12.5px; color:#c8d6ed; flex-wrap:wrap; }
+        .cabecalho .meta strong { color:#fff; font-weight:500; }
+
+        .resumo { background:#eff6ff; border:1px solid #bfdbfe; border-top:none; border-radius:0 0 8px 8px;
+                  padding:12px 18px; margin:0 0 14px; display:flex; gap:24px; flex-wrap:wrap; align-items:center; }
+        .resumo .item { font-size:13px; color:#0c4a6e; }
+        .resumo .item strong { color:#1a3a6b; font-weight:600; font-size:16px; margin-right:4px; }
+        .barra { flex:1 1 160px; height:8px; background:#dbeafe; border-radius:4px; overflow:hidden; min-width:120px; }
+        .barra span { display:block; height:100%; background:#1a3a6b; }
+
+        .etapa-info { padding:.85rem 1.1rem; border-radius:8px; font-size:.88rem; margin-bottom:1.25rem; }
+        .etapa-info.pre { background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; }
+        .etapa-info.conf { background:#fffbeb; border:1px solid #fcd34d; color:#92400e; }
+
+        .barema-situacao { border-radius:8px; padding:.9rem 1.15rem; margin-bottom:1.25rem; font-size:.86rem; }
+        .barema-situacao.ok { background:#f0fdf4; border:1px solid #86efac; color:#166534; }
+        .barema-situacao.falta { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; }
+        .bs-numeros { display:flex; gap:1.8rem; flex-wrap:wrap; margin-bottom:.4rem; }
+        .bs-numeros strong { font-size:1.2rem; margin-right:.25rem; }
+        .bs-pendencias { margin:.5rem 0 0; padding-left:1.1rem; font-size:.82rem; }
+
+        .acoes-topo { display:flex; justify-content:space-between; align-items:center; gap:1rem;
+                      flex-wrap:wrap; margin-bottom:1.25rem; }
+        .desfecho { padding:.6rem .8rem; border-radius:6px; font-size:.82rem; flex:1 1 300px; }
+        .desfecho.ANALISE { background:#f0fdf4; border:1px solid #86efac; color:#166534; }
+        .desfecho.CONFERENCIA { background:#fffbeb; border:1px solid #fcd34d; color:#92400e; }
+        .desfecho.DEVOLVIDA { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; }
+        .desfecho.INDEFINIDO { background:#f3f4f6; border:1px solid #d1d5db; color:#4b5563; }
+
+        .comprovante { background:#fff; border:1px solid #e2e5ea; border-radius:8px;
+                       padding:1rem 1.15rem; margin-bottom:.85rem; }
+        .comprovante.PENDENTE { border-left:4px solid #f59e0b; }
+        .comprovante.APROVADO { border-left:4px solid #16a34a; }
+        .comprovante.EM_CONFERENCIA { border-left:4px solid #d97706; }
+        .comprovante.REJEITADO { border-left:4px solid #dc2626; }
+
+        .comp-topo { display:flex; justify-content:space-between; align-items:flex-start;
+                     gap:1rem; flex-wrap:wrap; }
+        .comp-corpo { flex:1 1 auto; min-width:0; }
+        .comp-badge { background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:10px;
+                      padding:.1rem .5rem; font-size:.68rem; display:inline-block; margin-bottom:.3rem; }
+        .comp-arquivo { font-size:.95rem; font-weight:600; color:#1a3a6b; margin:0 0 .2rem;
+                        word-break:break-all; }
+        .comp-atividade { font-size:.84rem; color:#374151; margin:.3rem 0; }
+        .comp-meta { display:flex; gap:1rem; flex-wrap:wrap; font-size:.78rem; color:#6b7280; }
+        .comp-meta strong { color:#1a3a6b; }
+
+        .badge-status { padding:.2rem .6rem; border-radius:12px; font-size:.72rem;
+                        font-weight:500; white-space:nowrap; }
+        .badge-status.PENDENTE { background:#fef3c7; color:#92400e; }
+        .badge-status.APROVADO { background:#dcfce7; color:#166534; }
+        .badge-status.EM_CONFERENCIA { background:#ffedd5; color:#9a3412; }
+        .badge-status.REJEITADO { background:#fee2e2; color:#991b1b; }
+
+        .obs { background:#f9fafb; border-left:3px solid #9ca3af; padding:.55rem .75rem;
+               margin-top:.6rem; font-size:.82rem; color:#374151; border-radius:0 4px 4px 0; }
+        .obs strong { color:#1f2937; }
+        .autoria { margin-top:.45rem; font-size:.76rem; color:#6b7280; }
+
+        .painel-acoes { margin-top:.8rem; padding-top:.75rem; border-top:1px solid #f3f4f6;
+                        display:flex; gap:.4rem; flex-wrap:wrap; align-items:center; }
+        .btn-acao { border:none; border-radius:5px; padding:.4rem .8rem; font-size:.8rem; cursor:pointer; }
+        .btn-abrir { background:#f0f9ff; border:1px solid #bfdbfe; color:#1d4ed8;
+                     text-decoration:none; display:inline-block; }
+        .btn-abrir:hover { background:#e0f2fe; }
+        .btn-aprovar { background:#16a34a; color:#fff; }
+        .btn-aprovar:hover { background:#15803d; }
+        .btn-conferencia { background:#fff; color:#92400e; border:1px solid #fcd34d; }
+        .btn-conferencia:hover { background:#fffbeb; }
+        .btn-rejeitar { background:#fff; color:#b91c1c; border:1px solid #fecaca; }
+        .btn-rejeitar:hover { background:#fef2f2; }
+        .btn-remover { background:transparent; border:none; color:#b91c1c; font-size:.76rem;
+                       cursor:pointer; margin-left:auto; }
+        .btn-remover:hover { text-decoration:underline; }
+
+        .vazio { text-align:center; padding:3rem 1rem; color:#6b7280; background:#fff;
+                 border:1px solid #e2e5ea; border-radius:8px; }
+
+        .modal-fundo { position:fixed; inset:0; background:rgba(15,23,42,.45); z-index:100;
+                       display:flex; align-items:center; justify-content:center; padding:16px; }
+        .modal-fundo.hidden { display:none; }
+        .modal { background:#fff; border-radius:10px; width:100%; max-width:520px;
+                 box-shadow:0 20px 50px rgba(0,0,0,.25); max-height:90vh; display:flex; flex-direction:column; }
+        .modal-topo { background:#1a3a6b; color:#fff; padding:.85rem 1.15rem; border-radius:10px 10px 0 0;
+                      display:flex; justify-content:space-between; align-items:center; }
+        .modal-topo h4 { margin:0; font-size:.92rem; font-weight:500; color:#fff; }
+        .modal-x { background:none; border:none; color:#c8d6ed; font-size:1.4rem; line-height:1;
+                   cursor:pointer; padding:0 .25rem; }
+        .modal-corpo { padding:1.05rem 1.15rem; overflow-y:auto; }
+        .modal-alvo { background:#f9fafb; border:1px solid #e5e7eb; border-radius:6px; padding:.6rem .8rem;
+                      font-size:.82rem; color:#374151; margin-bottom:.9rem; }
+        .modal-alvo strong { color:#1a3a6b; }
+        .modal-campo { display:flex; flex-direction:column; gap:.25rem; margin-bottom:.85rem; }
+        .modal-campo label { font-size:.78rem; font-weight:500; color:#374151; }
+        .modal-campo textarea { padding:.55rem .7rem; border:1px solid #d1d5db; border-radius:6px;
+                       font-size:.87rem; width:100%; box-sizing:border-box; font-family:inherit;
+                       resize:vertical; min-height:80px; }
+        .modal-campo textarea:focus { outline:none; border-color:#1a3a6b;
+                       box-shadow:0 0 0 2px rgba(26,58,107,.12); }
+        .modal-campo .ajuda { font-size:.73rem; color:#6b7280; }
+        .modal-acoes { padding:.8rem 1.15rem; border-top:1px solid #e5e7eb; display:flex;
+                       justify-content:flex-end; gap:.5rem; }
+    </style>
+</head>
+<body>
+
+<header>
+    <nav class="navbar">
+        <span class="navbar-marca"
+              th:text="${triagem.preAnalise} ? 'IFBA — Pré-análise' : 'IFBA — Conferência'">IFBA</span>
+        <div class="navbar-usuario">
+            <a th:href="@{/usuario/submissoes}" class="btn btn-secundario btn-sm">Voltar às submissões</a>
+            <a th:href="@{/usuario/logout}" class="btn btn-secundario btn-sm">Sair</a>
+        </div>
+    </nav>
+</header>
+
+<main class="container">
+
+    <div th:if="${sucesso}" class="alerta alerta-sucesso" th:text="${sucesso}"></div>
+    <div th:if="${erro}" class="alerta alerta-erro" th:text="${erro}"></div>
+
+    <div class="cabecalho">
+        <h2 th:text="${triagem.submissao.discenteNome}">Discente</h2>
+        <div class="meta">
+            <span>Matrícula: <strong th:text="${triagem.submissao.discenteMatricula}">000</strong></span>
+            <span>Barema: <strong th:text="${triagem.submissao.baremaNome}">PPC</strong></span>
+            <span>Enviada em:
+                <strong th:text="${#temporals.format(triagem.submissao.enviadaEm, 'dd/MM/yyyy HH:mm')}">00/00</strong></span>
+            <span>Etapa: <strong th:text="${triagem.submissao.statusDescricao}">Pré-análise</strong></span>
+        </div>
+    </div>
+
+    <div class="resumo">
+        <div class="item"><strong th:text="${triagem.totalDecididos}">0</strong>de
+            <span th:text="${triagem.total}">0</span> avaliados</div>
+        <div class="barra"><span th:style="'width:' + ${triagem.percentual} + '%'"></span></div>
+        <div class="item"><strong th:text="${triagem.totalAprovados}">0</strong>aprovados</div>
+        <div class="item" th:if="${triagem.preAnalise}">
+            <strong th:text="${triagem.totalEmConferencia}">0</strong>para conferência</div>
+        <div class="item" th:if="${triagem.conferencia}">
+            <strong th:text="${triagem.totalRejeitados}">0</strong>rejeitados</div>
+    </div>
+
+    <!-- ══ Orientação da etapa ═════════════════════════════════ -->
+    <div class="etapa-info pre" th:if="${triagem.preAnalise}">
+        Confira cada comprovante anexado. Aprove os que estiverem em ordem e
+        encaminhe para conferência aqueles que exigirem uma segunda opinião.
+        A submissão só avança quando todos tiverem decisão.
+    </div>
+    <div class="etapa-info conf" th:if="${triagem.conferencia}">
+        Estes comprovantes foram encaminhados pela pré-análise. Aprove os válidos
+        e rejeite os que não servirem como prova. Se as rejeições fizerem a
+        submissão deixar de cumprir o barema, ela volta ao discente.
+    </div>
+
+    <!-- ══ Situação do barema ══════════════════════════════════ -->
+    <div class="barema-situacao" th:classappend="${triagem.baremaAtendido} ? 'ok' : 'falta'"
+         th:if="${triagem.conferencia}">
+        <div class="bs-numeros">
+            <span><strong th:text="${triagem.horasComComprovacao}">0</strong>de
+                <span th:text="${triagem.horasExigidas}">0</span>h com comprovação</span>
+            <span><strong th:text="${triagem.categoriasComComprovacao}">0</strong>de
+                <span th:text="${triagem.minimoCategorias}">0</span> categorias</span>
+        </div>
+        <ul class="bs-pendencias" th:unless="${triagem.baremaAtendido}">
+            <li th:each="p : ${triagem.pendenciasBarema}" th:text="${p}">pendência</li>
+        </ul>
+        <div th:if="${triagem.baremaAtendido}" style="font-size:.82rem;">
+            As atividades que mantiveram comprovação cumprem o barema.
+        </div>
+    </div>
+
+    <!-- ══ Conclusão da etapa ══════════════════════════════════ -->
+    <div class="acoes-topo">
+        <div class="desfecho" th:classappend="${triagem.desfechoPrevisto}">
+            <span th:if="${triagem.desfechoPrevisto == 'INDEFINIDO'}">
+                Ainda há comprovantes sem decisão.
+            </span>
+            <span th:if="${triagem.desfechoPrevisto == 'CONFERENCIA'}">
+                Ao concluir, a submissão irá para a conferência.
+            </span>
+            <span th:if="${triagem.desfechoPrevisto == 'ANALISE'}">
+                Ao concluir, a submissão seguirá para a análise da comissão.
+            </span>
+            <span th:if="${triagem.desfechoPrevisto == 'DEVOLVIDA'}">
+                Ao concluir, a submissão voltará ao discente: sem os comprovantes
+                rejeitados, o barema não fecha.
+            </span>
+        </div>
+
+        <form th:if="${triagem.preAnalise}"
+              th:action="@{/usuario/submissoes/{id}/triagem/concluir-pre-analise(id=${triagem.submissao.id})}"
+              method="post" sec:authorize="hasRole('AVALIADOR')"
+              onsubmit="return confirm('Concluir a pré-análise desta submissão?');">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <button type="submit" class="btn btn-primario"
+                    th:disabled="${!triagem.podeConcluirPreAnalise}">Concluir pré-análise</button>
+        </form>
+
+        <form th:if="${triagem.conferencia}"
+              th:action="@{/usuario/submissoes/{id}/triagem/concluir-conferencia(id=${triagem.submissao.id})}"
+              method="post" sec:authorize="hasRole('CONFERENTE')"
+              onsubmit="return confirm('Concluir a conferência desta submissão?');">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <button type="submit" class="btn btn-primario"
+                    th:disabled="${!triagem.podeConcluirConferencia}">Concluir conferência</button>
+        </form>
+    </div>
+
+    <div th:if="${#lists.isEmpty(triagem.comprovantes)}" class="vazio">
+        <p>Nenhum comprovante nesta etapa.</p>
+    </div>
+
+    <!-- ══ Comprovantes ════════════════════════════════════════
+         Tudo que usa a variável c fica DENTRO deste laço.
+         ═══════════════════════════════════════════════════════ -->
+    <div th:each="c : ${triagem.comprovantes}" class="comprovante" th:classappend="${c.status}">
+
+        <div class="comp-topo">
+            <div class="comp-corpo">
+                <span class="comp-badge" th:text="${c.breadcrumb}">Categoria</span>
+                <p class="comp-arquivo" th:text="${c.nomeOriginal}">arquivo.pdf</p>
+                <p class="comp-atividade">
+                    <strong th:text="${c.tipoDescricao}">Tipo</strong> —
+                    <span th:text="${c.descricaoAtividade}">descrição</span>
+                </p>
+                <div class="comp-meta">
+                    <span th:unless="${c.periodo}">Realizada em
+                        <strong th:text="${#temporals.format(c.dataInicio, 'dd/MM/yyyy')}">00/00</strong></span>
+                    <span th:if="${c.periodo}">Período de
+                        <strong th:text="${#temporals.format(c.dataInicio, 'dd/MM/yyyy')}">00/00</strong> a
+                        <strong th:text="${#temporals.format(c.dataFim, 'dd/MM/yyyy')}">00/00</strong></span>
+                    <span>Vale <strong th:text="${c.valorComputado} + 'h'">0h</strong></span>
+                    <span th:text="${c.tamanhoLegivel}">1 MB</span>
+                </div>
+            </div>
+            <span class="badge-status" th:classappend="${c.status}"
+                  th:text="${c.statusDescricao}">Pendente</span>
+        </div>
+
+        <div class="obs" th:if="${c.observacao}">
+            <strong>Observação:</strong> <span th:text="${c.observacao}">...</span>
+        </div>
+
+        <div class="autoria" th:if="${c.avaliadoPorNome}">
+            Decidido por <strong th:text="${c.avaliadoPorNome}">Avaliador</strong>
+        </div>
+
+        <div class="painel-acoes">
+            <a class="btn-acao btn-abrir" target="_blank"
+               th:href="@{/usuario/submissoes/comprovantes/{cid}(cid=${c.id})}">Abrir arquivo</a>
+
+            <!-- Pré-análise: aprovar ou encaminhar -->
+            <span th:if="${triagem.preAnalise}" sec:authorize="hasRole('AVALIADOR')">
+                <form style="display:inline"
+                      th:action="@{/usuario/submissoes/{id}/triagem/comprovantes/{cid}(id=${triagem.submissao.id},cid=${c.id})}"
+                      method="post">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <input type="hidden" name="acao" value="APROVAR">
+                    <button type="submit" class="btn-acao btn-aprovar">Aprovar</button>
+                </form>
+
+                <button type="button" class="btn-acao btn-conferencia btn-motivo"
+                        th:data-id="${c.id}"
+                        th:data-nome="${c.nomeOriginal}"
+                        data-acao="ENVIAR_CONFERENCIA">Enviar para conferência</button>
+            </span>
+
+            <!-- Conferência: aprovar ou rejeitar -->
+            <span th:if="${triagem.conferencia}" sec:authorize="hasRole('CONFERENTE')">
+                <form style="display:inline"
+                      th:action="@{/usuario/submissoes/{id}/triagem/comprovantes/{cid}(id=${triagem.submissao.id},cid=${c.id})}"
+                      method="post">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <input type="hidden" name="acao" value="APROVAR">
+                    <button type="submit" class="btn-acao btn-aprovar">Aprovar</button>
+                </form>
+
+                <button type="button" class="btn-acao btn-rejeitar btn-motivo"
+                        th:data-id="${c.id}"
+                        th:data-nome="${c.nomeOriginal}"
+                        data-acao="REJEITAR">Rejeitar</button>
+            </span>
+
+            <form style="display:inline"
+                  sec:authorize="hasAnyRole('COORDENADOR', 'AVALIADOR', 'CONFERENTE')"
+                  th:action="@{/usuario/submissoes/{id}/triagem/comprovantes/{cid}/remover(id=${triagem.submissao.id},cid=${c.id})}"
+                  method="post"
+                  onsubmit="return confirm('Remover este comprovante? O arquivo será apagado.');">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button type="submit" class="btn-remover">Remover</button>
+            </form>
+        </div>
+
+    </div>
+    <!-- ══ Fim do laço dos comprovantes ════════════════════════ -->
+
+</main>
+
+<!-- ══ Modal: motivo do encaminhamento ou da rejeição ══════════ -->
+<div class="modal-fundo hidden" id="modal-motivo" role="dialog" aria-modal="true">
+  <div class="modal">
+    <form th:action="@{/usuario/submissoes/{id}/triagem/comprovantes/__PLACEHOLDER__(id=${triagem.submissao.id})}"
+          method="post" id="form-motivo">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+      <input type="hidden" name="acao" id="mot-acao">
+
+      <div class="modal-topo">
+        <h4 id="mot-titulo">Enviar para conferência</h4>
+        <button type="button" class="modal-x" data-fechar="modal-motivo">&times;</button>
+      </div>
+
+      <div class="modal-corpo">
+        <div class="modal-alvo">Comprovante: <strong id="mot-nome"></strong></div>
+        <div class="modal-campo">
+          <label for="mot-observacao">Motivo</label>
+          <textarea id="mot-observacao" name="observacao" maxlength="500" required
+                    placeholder="Explique o que motivou esta decisão."></textarea>
+          <span class="ajuda" id="mot-ajuda">Obrigatório. Fica registrado no comprovante.</span>
+        </div>
+      </div>
+
+      <div class="modal-acoes">
+        <button type="button" class="btn btn-secundario" data-fechar="modal-motivo">Cancelar</button>
+        <button type="submit" class="btn btn-primario" id="mot-confirmar">Confirmar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<footer>
+    <p>IFBA Campus Vitória da Conquista &mdash; Bacharelado em Sistemas de Informação</p>
+</footer>
+
+<script th:inline="javascript">
+/*<![CDATA[*/
+const $ = s => document.querySelector(s);
+
+// O action do formulário é montado com o id do comprovante escolhido
+const ACTION_BASE = /*[[@{/usuario/submissoes/{id}/triagem/comprovantes(id=${triagem.submissao.id})}]]*/ '';
+
+function abrir(id) { const m = $('#' + id); if (m) m.classList.remove('hidden'); }
+function fechar(id) { const m = $('#' + id); if (m) m.classList.add('hidden'); }
+
+document.querySelectorAll('[data-fechar]').forEach(b => {
+  b.addEventListener('click', () => fechar(b.dataset.fechar));
+});
+document.querySelectorAll('.modal-fundo').forEach(m => {
+  m.addEventListener('mousedown', e => { if (e.target === m) m.classList.add('hidden'); });
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.querySelectorAll('.modal-fundo').forEach(m => m.classList.add('hidden'));
+});
+
+document.querySelectorAll('.btn-motivo').forEach(botao => {
+  botao.addEventListener('click', () => {
+    const acao = botao.dataset.acao;
+    $('#form-motivo').setAttribute('action', ACTION_BASE + '/' + botao.dataset.id);
+    $('#mot-acao').value = acao;
+    $('#mot-nome').textContent = botao.dataset.nome || '';
+    $('#mot-observacao').value = '';
+
+    const rejeitar = acao === 'REJEITAR';
+    $('#mot-titulo').textContent = rejeitar ? 'Rejeitar comprovante' : 'Enviar para conferência';
+    $('#mot-confirmar').textContent = rejeitar ? 'Rejeitar' : 'Encaminhar';
+    $('#mot-ajuda').textContent = rejeitar
+      ? 'Obrigatório. O discente verá este texto se a submissão for devolvida.'
+      : 'Obrigatório. O conferente verá este texto ao decidir.';
+
+    abrir('modal-motivo');
+    $('#mot-observacao').focus();
+  });
+});
+/*]]>*/
+</script>
+
+</body>
+</html>

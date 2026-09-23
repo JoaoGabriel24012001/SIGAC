@@ -1,11 +1,11 @@
 package br.edu.ifba.atividades_complementares.dto.response;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-
-import java.util.ArrayList;
-import java.util.List;
 
 @Getter
 @Setter
@@ -29,6 +29,12 @@ public class ResultadoImportacao {
      * Planilhas exportadas costumam trazer muitas linhas apenas formatadas.
      */
     private int linhasVazias = 0;
+
+     /**
+     * Linhas em que a coluna de data de matrícula existia mas não trouxe
+     * uma data legível. Esses discentes ficam sem a restrição de data.
+     */
+    private int semDataMatricula = 0;
 
     /** Quantas linhas falharam (e o motivo) */
     private final List<LinhaErroImportacao> erros = new ArrayList<>();

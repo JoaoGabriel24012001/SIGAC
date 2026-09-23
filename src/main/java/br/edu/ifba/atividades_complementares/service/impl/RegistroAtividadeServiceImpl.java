@@ -58,11 +58,13 @@ public class RegistroAtividadeServiceImpl implements RegistroAtividadeService {
     private final NotificacaoService notificacaoService;
 
     private static final List<StatusRegistro> STATUS_QUE_CONTAM =
-            List.of(StatusRegistro.PENDENTE, StatusRegistro.APROVADA);
+            List.of(StatusRegistro.PENDENTE, StatusRegistro.APROVADA,
+                    StatusRegistro.DEVOLVIDA);
 
     private static final List<StatusSubmissao> SUBMISSOES_EM_ABERTO =
-            List.of(StatusSubmissao.ENVIADA, StatusSubmissao.EM_ANALISE);
-
+            List.of(StatusSubmissao.PRE_ANALISE,
+                    StatusSubmissao.EM_CONFERENCIA,
+                    StatusSubmissao.EM_ANALISE);
     private static final int MAX_COMPROVANTES_POR_REGISTRO = 10;
 
     // ────────────────────────────────────────────────────────────────────────
@@ -251,13 +253,27 @@ public class RegistroAtividadeServiceImpl implements RegistroAtividadeService {
                     + String.join(" ", progresso.pendencias()));
         }
 
-        Submissao submissao = Submissao.builder()
-                .discente(discente)
-                .status(StatusSubmissao.ENVIADA)
-                .horasNoEnvio(progresso.horasAproveitadas())
-                .categoriasNoEnvio(progresso.categoriasPontuadas())
-                .totalAtividades(progresso.totalAtividades())
-                .build();
+        // Se houver uma submissão devolvida, o reenvio reaproveita o mesmo
+        // registro: o histórico fica contínuo, sem duplicar a submissão.
+        Submissao submissao = submissaoRepository
+                .buscarPorStatus(discenteId, StatusSubmissao.DEVOLVIDA)
+                .orElseGet(() -> Submissao.builder()
+                        .discente(discente)
+                        .build());
+
+        submissao.setStatus(StatusSubmissao.PRE_ANALISE);
+        submissao.setHorasNoEnvio(progresso.horasAproveitadas());
+        submissao.setCategoriasNoEnvio(progresso.categoriasPontuadas());
+        submissao.setTotalAtividades(progresso.totalAtividades());
+        submissao.reiniciarCiclo();
+ 
+        // O reenvio recomeça a triagem: todo comprovante volta a pendente,
+        // inclusive os já aprovados na rodada anterior.
+        for (RegistroAtividade r : registroRepository.buscarDoDiscente(discenteId)) {
+            r.getComprovantes().forEach(Comprovante::reiniciarTriagem);
+            registroRepository.save(r);
+        }
+ 
         Submissao salva = submissaoRepository.save(submissao);
 
         // Enfileira o aviso à coordenação. Participa desta transação: se o
@@ -291,7 +307,7 @@ public class RegistroAtividadeServiceImpl implements RegistroAtividadeService {
             throw new NegocioException("Anexe ao menos um comprovante da atividade.");
         }
         validarQuantidadeDeArquivos(arquivos.size());
-        validarPeriodo(request.getDataInicio(), request.getDataFim());
+        validarPeriodo(request.getDataInicio(), request.getDataFim(), discente);
 
         BaremaTipoAtividade vinculo = baremaTipoAtividadeRepository
                 .findById(new BaremaTipoAtividadeId(barema.getId(), request.getTipoAtividadeId()))
@@ -335,7 +351,7 @@ public class RegistroAtividadeServiceImpl implements RegistroAtividadeService {
         RegistroAtividade registro = carregarDoDiscente(registroId, discenteId);
         garantirEditavel(registro);
         garantirSemSubmissaoEmAberto(discenteId);
-        validarPeriodo(request.getDataInicio(), request.getDataFim());
+        validarPeriodo(request.getDataInicio(), request.getDataFim(), registro.getDiscente());
 
         List<MultipartFile> arquivos = apenasPreenchidos(novosComprovantes);
         validarQuantidadeDeArquivos(registro.getComprovantes().size() + arquivos.size());
@@ -359,6 +375,10 @@ public class RegistroAtividadeServiceImpl implements RegistroAtividadeService {
         registro.setDescricao(request.getDescricao().trim());
         registro.setDataInicio(request.getDataInicio());
         registro.setDataFim(request.getDataFim());
+        if (registro.getStatus() == StatusRegistro.DEVOLVIDA) {
+            registro.setStatus(StatusRegistro.PENDENTE);
+            registro.limparAvaliacao();
+        }
 
         if (!arquivos.isEmpty()) {
             anexarArquivos(registro, arquivos);
@@ -502,7 +522,7 @@ public class RegistroAtividadeServiceImpl implements RegistroAtividadeService {
      * Valida o período informado. A data de término é opcional: quando ausente,
      * a atividade é entendida como tendo ocorrido em um único dia.
      */
-    private void validarPeriodo(LocalDate inicio, LocalDate fim) {
+    private void validarPeriodo(LocalDate inicio, LocalDate fim, Discente discente) {
         LocalDate hoje = LocalDate.now();
 
         if (inicio == null) {
@@ -510,6 +530,16 @@ public class RegistroAtividadeServiceImpl implements RegistroAtividadeService {
         }
         if (inicio.isAfter(hoje)) {
             throw new NegocioException("A data de início não pode estar no futuro.");
+        }
+        if (discente != null && discente.anteriorAMatricula(inicio)) {
+            throw new NegocioException(
+                    "A atividade começou em "
+                    + inicio.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                    + ", antes da sua matrícula no curso em "
+                    + discente.getDataMatricula()
+                        .format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                    + ". Só podem ser registradas atividades realizadas a partir "
+                    + "do ingresso.");
         }
         if (fim != null) {
             if (fim.isBefore(inicio)) {

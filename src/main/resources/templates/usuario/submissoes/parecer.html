@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Parecer de Atividades Complementares — IFBA</title>
+    <style>
+        /* Folha própria: o parecer é um documento, não uma tela do sistema.
+           Formatado para impressão — o navegador gera o PDF pelo Ctrl+P. */
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: #f3f4f6;
+            color: #1f2937;
+            font-family: Georgia, 'Times New Roman', serif;
+            font-size: 12pt;
+            line-height: 1.5;
+        }
+
+        .acoes-tela {
+            max-width: 800px;
+            margin: 16px auto 0;
+            padding: 0 24px;
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 11pt;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            font-family: Arial, sans-serif;
+        }
+
+        .btn-primario {
+            background: #1a3a6b;
+            color: #fff;
+        }
+
+        .btn-primario:hover {
+            background: #16325c;
+        }
+
+        .btn-secundario {
+            background: #fff;
+            color: #374151;
+            border: 1px solid #d1d5db;
+        }
+
+        .folha {
+            max-width: 800px;
+            margin: 16px auto 40px;
+            background: #fff;
+            padding: 48px 56px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, .08);
+        }
+
+        .timbre {
+            text-align: center;
+            border-bottom: 2px solid #1a3a6b;
+            padding-bottom: 16px;
+            margin-bottom: 28px;
+        }
+
+        .timbre .orgao {
+            font-size: 11pt;
+            font-weight: bold;
+            color: #1a3a6b;
+            line-height: 1.4;
+        }
+
+        .timbre .unidade {
+            font-size: 10pt;
+            color: #4b5563;
+            margin-top: 4px;
+        }
+
+        h1 {
+            font-size: 15pt;
+            text-align: center;
+            color: #1a3a6b;
+            margin: 0 0 28px;
+            letter-spacing: .5px;
+        }
+
+        .identificacao {
+            margin-bottom: 24px;
+        }
+
+        .identificacao table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .identificacao td {
+            padding: 5px 0;
+            font-size: 11pt;
+            vertical-align: top;
+        }
+
+        .identificacao td.rotulo {
+            width: 150px;
+            color: #4b5563;
+        }
+
+        .identificacao td.valor {
+            font-weight: bold;
+        }
+
+        .situacao {
+            border: 1px solid #d1d5db;
+            border-left: 4px solid #1a3a6b;
+            padding: 12px 16px;
+            margin-bottom: 28px;
+            background: #f9fafb;
+            font-size: 11pt;
+        }
+
+        .situacao.atendido {
+            border-left-color: #16a34a;
+            background: #f0fdf4;
+        }
+
+        .situacao.pendente {
+            border-left-color: #d97706;
+            background: #fffbeb;
+        }
+
+        .situacao strong {
+            font-size: 12pt;
+        }
+
+        h2 {
+            font-size: 12pt;
+            color: #1a3a6b;
+            margin: 26px 0 10px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .categoria {
+            margin-bottom: 22px;
+            page-break-inside: avoid;
+        }
+
+        .categoria-titulo {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            background: #eff6ff;
+            padding: 7px 12px;
+            font-size: 11pt;
+        }
+
+        .categoria-titulo .nome {
+            font-weight: bold;
+            color: #1a3a6b;
+        }
+
+        .categoria-titulo .horas {
+            color: #374151;
+            font-size: 10.5pt;
+        }
+
+        table.atividades {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10.5pt;
+        }
+
+        table.atividades th {
+            text-align: left;
+            padding: 6px 10px;
+            background: #f9fafb;
+            color: #4b5563;
+            font-size: 9.5pt;
+            font-weight: normal;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        table.atividades td {
+            padding: 7px 10px;
+            border-bottom: 1px solid #f3f4f6;
+            vertical-align: top;
+        }
+
+        table.atividades tr:last-child td {
+            border-bottom: none;
+        }
+
+        table.atividades .num {
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .tipo {
+            font-weight: bold;
+        }
+
+        .desc {
+            color: #4b5563;
+            font-size: 10pt;
+        }
+
+        .nota-excedente {
+            font-size: 9.5pt;
+            color: #92400e;
+            padding: 6px 12px;
+            background: #fffbeb;
+        }
+
+        .marca-corrigido {
+            font-size: 9pt;
+            color: #92400e;
+        }
+
+        .totais {
+            margin-top: 26px;
+            border-top: 2px solid #1a3a6b;
+            padding-top: 12px;
+        }
+
+        .totais table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .totais td {
+            padding: 5px 0;
+            font-size: 11pt;
+        }
+
+        .totais td.valor {
+            text-align: right;
+            font-weight: bold;
+        }
+
+        .totais tr.destaque td {
+            font-size: 13pt;
+            color: #1a3a6b;
+            padding-top: 10px;
+        }
+
+        .assinaturas {
+            margin-top: 40px;
+            page-break-inside: avoid;
+        }
+
+        .assinatura {
+            margin-top: 32px;
+            text-align: center;
+        }
+
+        .assinatura .linha {
+            border-top: 1px solid #374151;
+            width: 280px;
+            margin: 0 auto 6px;
+        }
+
+        .assinatura .nome {
+            font-size: 11pt;
+            font-weight: bold;
+        }
+
+        .assinatura .cargo {
+            font-size: 10pt;
+            color: #4b5563;
+        }
+
+        .assinatura .data {
+            font-size: 9.5pt;
+            color: #6b7280;
+            margin-top: 2px;
+        }
+
+        .dispensado {
+            font-size: 10pt;
+            color: #92400e;
+            font-style: italic;
+        }
+
+        .rodape {
+            margin-top: 36px;
+            padding-top: 12px;
+            border-top: 1px solid #e5e7eb;
+            font-size: 9pt;
+            color: #6b7280;
+            text-align: center;
+        }
+
+        .vazio {
+            text-align: center;
+            padding: 32px;
+            color: #6b7280;
+            font-style: italic;
+        }
+
+        .tarja-parcial {
+            background: #fef2f2;
+            border: 2px solid #dc2626;
+            color: #991b1b;
+            padding: 12px 16px;
+            margin-bottom: 28px;
+            text-align: center;
+            font-family: Arial, sans-serif;
+            font-weight: bold;
+            font-size: 11pt;
+            letter-spacing: .5px;
+        }
+
+        .tarja-parcial span {
+            display: block;
+            font-weight: normal;
+            font-size: 9.5pt;
+            margin-top: 4px;
+            letter-spacing: 0;
+        }
+
+        .pendencias {
+            margin: 8px 0 0;
+            padding-left: 20px;
+            font-size: 10.5pt;
+        }
+
+        .pendencias li {
+            margin-bottom: 3px;
+        }
+
+
+        @media print {
+            body {
+                background: #fff;
+            }
+
+            .acoes-tela {
+                display: none;
+            }
+
+            .folha {
+                margin: 0;
+                padding: 0;
+                box-shadow: none;
+                max-width: none;
+            }
+
+            h2 {
+                page-break-after: avoid;
+            }
+
+            .tarja-parcial {
+                border: 2px solid #000;
+                color: #000;
+                background: #fff;
+            }
+
+            .verificacao {
+                margin-top: 36px;
+                padding: 16px 20px;
+                border: 2px solid #1a3a6b;
+                page-break-inside: avoid;
+            }
+
+            .v-titulo {
+                font-size: 10pt;
+                font-weight: bold;
+                color: #1a3a6b;
+                letter-spacing: 1px;
+                text-transform: uppercase;
+                margin-bottom: 10px;
+            }
+
+            .v-corpo {
+                display: flex;
+                gap: 40px;
+                flex-wrap: wrap;
+                margin-bottom: 12px;
+            }
+
+            .v-codigo {
+                display: flex;
+                flex-direction: column;
+            }
+
+            .v-rotulo {
+                font-size: 9pt;
+                color: #4b5563;
+            }
+
+            .v-valor {
+                font-family: "Courier New", monospace;
+                font-size: 14pt;
+                font-weight: bold;
+                color: #1a3a6b;
+                letter-spacing: 2px;
+            }
+
+            .v-texto {
+                font-size: 9.5pt;
+                color: #374151;
+                margin: 0 0 6px;
+                line-height: 1.5;
+            }
+
+            .v-nota {
+                color: #6b7280;
+                font-size: 9pt;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="acoes-tela">
+        <a th:href="@{/usuario/submissoes}" class="btn btn-secundario" th:unless="${publico}">Voltar</a>
+        <button type="button" class="btn btn-primario" onclick="window.print()">Imprimir ou salvar em PDF</button>
+    </div>
+
+    <div class="folha">
+
+        <div class="tarja-parcial" th:if="${parecer.parcial}">
+            PARECER PARCIAL — DOCUMENTO SEM VALOR COMPROBATÓRIO
+            <span>A análise da comissão ainda não foi encerrada.
+                Os números podem mudar até a conclusão.</span>
+        </div>
+
+        <div class="timbre">
+            <div class="orgao">INSTITUTO FEDERAL DE EDUCAÇÃO, CIÊNCIA E TECNOLOGIA DA BAHIA</div>
+            <div class="unidade">Campus Vitória da Conquista · Bacharelado em Sistemas de Informação</div>
+        </div>
+
+
+
+        <h1>PARECER DE ATIVIDADES COMPLEMENTARES</h1>
+
+        <div class="identificacao">
+            <table>
+                <tr>
+                    <td class="rotulo">Discente</td>
+                    <td class="valor" th:text="${parecer.discenteNome}">Nome</td>
+                </tr>
+                <tr>
+                    <td class="rotulo">Matrícula</td>
+                    <td class="valor" th:text="${parecer.discenteMatricula}">000000</td>
+                </tr>
+                <tr>
+                    <td class="rotulo">Barema aplicado</td>
+                    <td class="valor" th:text="${parecer.baremaNome}">PPC</td>
+                </tr>
+                <tr>
+                    <td class="rotulo">Carga horária exigida</td>
+                    <td class="valor"><span th:text="${parecer.horasExigidas}">0</span> horas</td>
+                </tr>
+                <tr>
+                    <td class="rotulo">Mínimo de categorias</td>
+                    <td class="valor" th:text="${parecer.minimoCategorias}">0</td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="situacao" th:classappend="${parecer.requisitosAtendidos} ? 'atendido' : 'pendente'">
+            <span th:if="${parecer.requisitosAtendidos}">
+                <strong>Requisitos integralizados.</strong>
+                O discente cumpriu a carga horária e o número mínimo de categorias
+                previstos no barema.
+            </span>
+            <span th:unless="${parecer.requisitosAtendidos}">
+                <strong>Requisitos não integralizados.</strong>
+                Considerando apenas as atividades aprovadas:
+                <ul class="pendencias">
+                    <li th:each="p : ${parecer.pendencias}" th:text="${p}">pendência</li>
+                </ul>
+            </span>
+        </div>
+
+        <h2>Atividades aprovadas</h2>
+
+        <div th:if="${#lists.isEmpty(parecer.categorias)}" class="vazio">
+            Nenhuma atividade foi aprovada nesta análise.
+        </div>
+
+        <div class="categoria" th:each="c : ${parecer.categorias}">
+            <div class="categoria-titulo">
+                <span class="nome" th:text="${c.nome}">Categoria</span>
+                <span class="horas">
+                    <span th:text="${c.horasAproveitadas}">0</span> de
+                    <span th:text="${c.horasMaximas}">0</span> horas aproveitáveis
+                </span>
+            </div>
+
+            <div class="nota-excedente" th:if="${c.temExcedente}">
+                Foram aprovadas <span th:text="${c.horasComputadas}">0</span> horas nesta categoria;
+                <span th:text="${c.excedente}">0</span> hora(s) excedem o teto e não são contabilizadas.
+            </div>
+
+            <table class="atividades">
+                <thead>
+                    <tr>
+                        <th>Atividade</th>
+                        <th style="width:150px;">Realização</th>
+                        <th class="num" style="width:60px;">Qtd.</th>
+                        <th class="num" style="width:70px;">Horas</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="a : ${c.atividades}">
+                        <td>
+                            <div class="tipo" th:text="${a.tipoDescricao}">Tipo</div>
+                            <div class="desc" th:text="${a.descricao}">Descrição</div>
+                            <div class="marca-corrigido" th:if="${a.corrigido}">
+                                Registro reclassificado pela comissão avaliadora.
+                            </div>
+                        </td>
+                        <td>
+                            <span th:unless="${a.periodo}"
+                                th:text="${#temporals.format(a.dataInicio, 'dd/MM/yyyy')}">00/00/0000</span>
+                            <span th:if="${a.periodo}">
+                                <span th:text="${#temporals.format(a.dataInicio, 'dd/MM/yyyy')}">00/00</span> a
+                                <span th:text="${#temporals.format(a.dataFim, 'dd/MM/yyyy')}">00/00</span>
+                            </span>
+                        </td>
+                        <td class="num" th:text="${a.quantidadeUtilizacoes}">1</td>
+                        <td class="num" th:text="${a.valorComputado}">0</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="totais">
+            <table>
+                <tr>
+                    <td>Atividades aprovadas</td>
+                    <td class="valor" th:text="${parecer.totalAtividades}">0</td>
+                </tr>
+                <tr>
+                    <td>Categorias pontuadas</td>
+                    <td class="valor">
+                        <span th:text="${parecer.categoriasPontuadas}">0</span> de
+                        <span th:text="${parecer.minimoCategorias}">0</span> exigidas
+                    </td>
+                </tr>
+                <tr class="destaque">
+                    <td>Carga horária aproveitada</td>
+                    <td class="valor">
+                        <span th:text="${parecer.horasAproveitadas}">0</span> de
+                        <span th:text="${parecer.horasExigidas}">0</span> horas
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="rodape" th:if="${parecer.parcial}">
+            Prévia gerada em
+            <span th:text="${#temporals.format(parecer.emitidoEm, 'dd/MM/yyyy \\'às\\' HH:mm')}">00/00</span>
+            para acompanhamento da comissão avaliadora. Não substitui o parecer
+            definitivo, emitido apenas ao final da análise, e por isso não possui
+            código de verificação.
+        </div>
+
+        <!-- Autenticidade do documento definitivo -->
+        <div class="verificacao" th:unless="${parecer.parcial}">
+            <div class="v-titulo">Autenticidade</div>
+            <div class="v-corpo">
+                <div class="v-codigo">
+                    <span class="v-rotulo">Código de verificação</span>
+                    <span class="v-valor" th:text="${parecer.codigoVerificacao}">XXXX-XXXX-XXXX</span>
+                </div>
+                <div class="v-codigo">
+                    <span class="v-rotulo">Data de emissão</span>
+                    <span class="v-valor"
+                        th:text="${#temporals.format(parecer.emitidoEm, 'dd/MM/yyyy')}">00/00/0000</span>
+                </div>
+            </div>
+            <p class="v-texto">
+                A validade deste documento pode ser conferida informando o código e a
+                data de emissão acima no endereço:<br>
+                <strong
+                    th:text="${urlVerificacao} ?: 'http://localhost:8080/verificar-parecer'">/verificar-parecer</strong>
+            </p>
+            <p class="v-texto v-nota">
+                Documento gerado eletronicamente a partir dos registros e comprovantes
+                anexados pelo discente e analisados pela comissão avaliadora.
+                Dispensa assinatura.
+            </p>
+        </div>
+
+    </div>
+
+</body>
+
+</html>

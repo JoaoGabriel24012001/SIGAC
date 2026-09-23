@@ -1,5 +1,6 @@
 package br.edu.ifba.atividades_complementares.dto.response;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 import br.edu.ifba.atividades_complementares.model.Comprovante;
@@ -9,7 +10,12 @@ public record ComprovanteResponse(
         String nomeOriginal,
         String tipoConteudo,
         long tamanhoBytes,
-        String tamanhoLegivel
+        String tamanhoLegivel,
+        String status,
+        String statusDescricao,
+        String observacao,
+        String avaliadoPorNome,
+        LocalDateTime avaliadoEm
 ) {
     public static ComprovanteResponse de(Comprovante c) {
         return new ComprovanteResponse(
@@ -17,8 +23,34 @@ public record ComprovanteResponse(
                 c.getNomeOriginal(),
                 c.getTipoConteudo(),
                 c.getTamanhoBytes(),
-                formatarTamanho(c.getTamanhoBytes())
+                formatarTamanho(c.getTamanhoBytes()),
+                c.getStatus().name(),
+                c.getStatus().getDescricao(),
+                c.getObservacao(),
+                c.getAvaliadoPor() != null ? c.getAvaliadoPor().getNome() : null,
+                c.getAvaliadoEm()
         );
+    }
+
+    public boolean isRejeitado() {
+        return "REJEITADO".equals(status);
+    }
+
+    public boolean isAprovado() {
+        return "APROVADO".equals(status);
+    }
+
+    public boolean isEmConferencia() {
+        return "EM_CONFERENCIA".equals(status);
+    }
+
+    public boolean isPendente() {
+        return "PENDENTE".equals(status);
+    }
+
+    /** Há decisão registrada a exibir. */
+    public boolean isTemDecisao() {
+        return avaliadoPorNome != null;
     }
 
     private static String formatarTamanho(long bytes) {

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Submissões — IFBA</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <style>
+        .topo-pagina { display:flex; justify-content:space-between; align-items:flex-start; gap:1rem;
+                       flex-wrap:wrap; margin-bottom:1.25rem; }
+        .topo-pagina h2 { color:#1a3a6b; margin:0 0 .25rem; }
+        .topo-pagina p { color:#6b7280; font-size:.9rem; margin:0; }
+        .destaque { background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:.9rem 1.15rem;
+                    color:#1e40af; font-size:.9rem; margin-bottom:1.25rem; }
+        .destaque strong { font-size:1.15rem; }
+        .fluxo { display:flex; gap:.4rem; align-items:center; flex-wrap:wrap; font-size:.75rem;
+                 color:#6b7280; margin-top:.5rem; }
+        .fluxo span.etapa { background:#fff; border:1px solid #bfdbfe; border-radius:10px;
+                            padding:.1rem .5rem; }
+        .filtros { display:flex; gap:.6rem; align-items:flex-end; margin-bottom:1.1rem; }
+        .filtro-campo { display:flex; flex-direction:column; gap:.2rem; min-width:220px; }
+        .filtro-campo label { font-size:.74rem; font-weight:500; color:#6b7280; }
+        .filtro-campo select { padding:.45rem .6rem; border:1px solid #d1d5db; border-radius:5px;
+                               font-size:.85rem; background:#fff; }
+        .tabela { width:100%; background:#fff; border:1px solid #e2e5ea; border-radius:8px;
+                  overflow:hidden; border-collapse:collapse; }
+        .tabela th { background:#f9fafb; padding:.75rem 1rem; text-align:left; font-size:.78rem;
+                     font-weight:600; color:#374151; border-bottom:1px solid #e2e5ea; }
+        .tabela td { padding:.75rem 1rem; font-size:.86rem; color:#1f2937; border-bottom:1px solid #f3f4f6; }
+        .tabela tr:last-child td { border-bottom:none; }
+        .tabela tr:hover { background:#f9fafb; }
+        .badge { padding:.2rem .6rem; border-radius:12px; font-size:.73rem; font-weight:500; white-space:nowrap; }
+        .badge.PRE_ANALISE { background:#dbeafe; color:#1e40af; }
+        .badge.EM_CONFERENCIA { background:#ffedd5; color:#9a3412; }
+        .badge.EM_ANALISE { background:#fef3c7; color:#92400e; }
+        .badge.DEVOLVIDA { background:#fee2e2; color:#991b1b; }
+        .badge.CONCLUIDA { background:#dcfce7; color:#166534; }
+        .vazio { text-align:center; padding:3rem 1rem; color:#6b7280; background:#fff;
+                 border:1px solid #e2e5ea; border-radius:8px; }
+        .text-muted { color:#9ca3af; }
+        .btn-ir { background:#1a3a6b; color:#fff; border:none; border-radius:5px;
+                  padding:.35rem .8rem; font-size:.78rem; text-decoration:none;
+                  display:inline-block; white-space:nowrap; }
+        .btn-ir:hover { background:#16325c; }
+        .btn-ir.consultar { background:#fff; color:#1a3a6b; border:1px solid #cbd5e1; }
+        .btn-ir.consultar:hover { background:#f1f5f9; }
+        .responsaveis { font-size:.74rem; color:#6b7280; line-height:1.5; }
+        .responsaveis strong { color:#374151; font-weight:500; }
+    </style>
+</head>
+<body>
+
+<header>
+    <nav class="navbar">
+        <span class="navbar-marca">IFBA — Submissões</span>
+        <div class="navbar-usuario">
+            <a th:href="@{/usuario/dashboard}" class="btn btn-secundario btn-sm">Voltar</a>
+            <a th:href="@{/usuario/logout}" class="btn btn-secundario btn-sm">Sair</a>
+        </div>
+    </nav>
+</header>
+
+<main class="container">
+
+    <div th:if="${sucesso}" class="alerta alerta-sucesso" th:text="${sucesso}"></div>
+    <div th:if="${erro}" class="alerta alerta-erro" th:text="${erro}"></div>
+
+    <div class="topo-pagina">
+        <div>
+            <h2>Submissões dos discentes</h2>
+            <p>Cada submissão percorre três etapas antes do parecer.</p>
+        </div>
+    </div>
+
+    <div class="destaque">
+        <strong th:text="${totalEmAberto}">0</strong> submissão(ões) aguardando ação da equipe.
+        <div class="fluxo">
+            <span class="etapa">1. Pré-análise <em>(avaliador confere os comprovantes)</em></span>
+            &rarr;
+            <span class="etapa">2. Conferência <em>(quando houver encaminhamento)</em></span>
+            &rarr;
+            <span class="etapa">3. Análise <em>(comissão avalia o mérito)</em></span>
+        </div>
+    </div>
+
+    <form class="filtros" th:action="@{/usuario/submissoes}" method="get">
+        <div class="filtro-campo">
+            <label for="status">Etapa</label>
+            <select id="status" name="status" onchange="this.form.submit()">
+                <option value="" th:selected="${statusSelecionado == ''}">Todas</option>
+                <option th:each="s : ${statusDisponiveis}"
+                        th:value="${s.name()}"
+                        th:text="${s.descricao}"
+                        th:selected="${statusSelecionado == s.name()}"></option>
+            </select>
+        </div>
+    </form>
+
+    <div th:if="${#lists.isEmpty(submissoes)}" class="vazio">
+        <p>Nenhuma submissão encontrada.</p>
+    </div>
+
+    <table class="tabela" th:unless="${#lists.isEmpty(submissoes)}">
+        <thead>
+            <tr>
+                <th>Enviada em</th>
+                <th>Discente</th>
+                <th>Matrícula</th>
+                <th style="width:80px;">Horas</th>
+                <th style="width:90px;">Atividades</th>
+                <th>Etapa</th>
+                <th>Responsáveis</th>
+                <th style="width:120px;"></th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="s : ${submissoes}">
+                <td th:text="${#temporals.format(s.enviadaEm, 'dd/MM/yyyy HH:mm')}">00/00/0000</td>
+                <td th:text="${s.discenteNome}">Nome</td>
+                <td th:text="${s.discenteMatricula}">000000</td>
+                <td th:text="${s.horasNoEnvio} + 'h'">0h</td>
+                <td th:text="${s.totalAtividades}">0</td>
+                <td><span class="badge" th:classappend="${s.status}" th:text="${s.statusDescricao}">Etapa</span></td>
+                <td>
+                    <div class="responsaveis">
+                        <div th:if="${s.preAnalisePorNome}">
+                            Pré-análise: <strong th:text="${s.preAnalisePorNome}">Nome</strong></div>
+                        <div th:if="${s.conferenciaPorNome}">
+                            Conferência: <strong th:text="${s.conferenciaPorNome}">Nome</strong></div>
+                        <div th:if="${s.analisadoPorNome}">
+                            Encerrada por: <strong th:text="${s.analisadoPorNome}">Nome</strong></div>
+                        <span class="text-muted"
+                              th:if="${s.preAnalisePorNome == null and s.conferenciaPorNome == null
+                                       and s.analisadoPorNome == null}">—</span>
+                    </div>
+                </td>
+                <td>
+                    <!-- O destino depende da etapa: triagem ou análise -->
+                    <a th:if="${s.emTriagem}"
+                       th:href="@{/usuario/submissoes/{id}/triagem(id=${s.id})}"
+                       class="btn-ir" th:text="${s.acaoRotulo}">Pré-analisar</a>
+
+                    <a th:unless="${s.emTriagem}"
+                       th:href="@{/usuario/submissoes/{id}(id=${s.id})}"
+                       class="btn-ir"
+                       th:classappend="${!s.analisavel} ? 'consultar'"
+                       th:text="${s.acaoRotulo}">Analisar</a>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+</main>
+
+</body>
+</html>

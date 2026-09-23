@@ -1,0 +1,77 @@
+spring:
+  application:
+    name: atividades_complementares
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/atividades_complementares
+    username: postgres
+    password: qaz123
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+    open-in-view: false    
+
+  thymeleaf:
+    cache: false
+  
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 10MB
+      max-request-size: 110MB
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME}      # conta @ifba.edu.br
+    password: ${MAIL_PASSWORD}      # SENHA DE APLICATIVO, não a senha da conta
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          # Sem estes limites, uma thread pode ficar bloqueada
+          # indefinidamente se o servidor não responder: o padrão do
+          # Jakarta Mail é espera infinita.
+          connectiontimeout: 10000
+          timeout: 10000
+          writetimeout: 10000
+
+server:
+  servlet:
+    encoding:
+      charset: UTF-8
+      enabled: true
+
+logging:
+  level:
+    "[org.springframework.security.config.annotation.authentication.configuration.InitializeUserDetailsManagerConfigurer]": error
+
+app:
+  armazenamento: 
+    local:
+      diretorio-raiz: ${HOME}uploads   
+    # Usada para montar os links dos e-mails. Em produção, o endereço público.
+  url-base: http://localhost:8080
+
+  email:
+    # false = as mensagens só aparecem no log, nada é enviado.
+    # Mantenha assim até validar as credenciais.
+    habilitado: false
+    remetente: ${MAIL_USERNAME}
+    nome-remetente: IFBA - Atividades Complementares
+    processar-fila: true
+    intervalo-ms: 30000
+    atraso-inicial-ms: 15000
+    max-tentativas: 5
+    lote: 20
+
+  recuperacao-senha:
+    validade-minutos: 30
+    max-pedidos-por-hora: 3    

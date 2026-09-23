@@ -1,413 +1,788 @@
 <!DOCTYPE html>
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Registrar Atividade — IFBA</title>
-    <link rel="stylesheet" th:href="@{/css/main.css}">
-    <style>
-        .topo-pagina { display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap:wrap; margin-bottom:1rem; }
-        .topo-pagina h2 { color:#1a3a6b; margin:0 0 .25rem; }
-        .topo-pagina p { color:#6b7280; font-size:.9rem; margin:0; }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registrar Atividade — IFBA</title>
+  <link rel="stylesheet" th:href="@{/css/main.css}">
+  <style>
+    .topo-pagina {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
 
-        .resumo-compacto { background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px;
-                           padding:.7rem 1.1rem; margin-bottom:1.25rem; font-size:.86rem; color:#0c4a6e;
-                           display:flex; gap:1.6rem; flex-wrap:wrap; align-items:center; }
-        .resumo-compacto strong { color:#1a3a6b; font-size:1.05rem; }
+    .topo-pagina h2 {
+      color: #1a3a6b;
+      margin: 0 0 .25rem;
+    }
 
-        .filtros { display:flex; gap:.7rem; align-items:flex-end; flex-wrap:wrap; margin-bottom:.9rem;
-                   background:#f9fafb; border:1px solid #e5e7eb; border-radius:6px; padding:.7rem .85rem; }
-        .filtro-campo { display:flex; flex-direction:column; gap:.2rem; flex:1; min-width:170px; }
-        .filtro-campo label { font-size:.72rem; font-weight:500; color:#6b7280; }
-        .filtro-campo select, .filtro-campo input { padding:.42rem .55rem; border:1px solid #d1d5db;
-                   border-radius:5px; font-size:.82rem; background:#fff; }
-        .filtro-campo select:focus, .filtro-campo input:focus { outline:none; border-color:#1a3a6b;
-                   box-shadow:0 0 0 2px rgba(26,58,107,.12); }
-        .btn-limpar { background:#fff; border:1px solid #d1d5db; color:#6b7280; border-radius:5px;
-                      padding:.42rem .8rem; font-size:.8rem; cursor:pointer; height:31px; }
-        .btn-limpar:hover { background:#f3f4f6; color:#374151; }
-        .filtro-info { font-size:.78rem; color:#6b7280; margin:-.3rem 0 .8rem; }
-        .filtro-info strong { color:#1a3a6b; }
+    .topo-pagina p {
+      color: #6b7280;
+      font-size: .9rem;
+      margin: 0;
+    }
 
-        .grupo-cat { display:flex; align-items:baseline; gap:.5rem; margin:1.1rem 0 .5rem;
-                     padding-bottom:.3rem; border-bottom:1px solid #e2e5ea; }
-        .grupo-cat:first-child { margin-top:0; }
-        .grupo-nome { font-size:.82rem; font-weight:600; color:#1a3a6b; }
-        .grupo-conta { font-size:.72rem; color:#9ca3af; margin-left:auto; }
-        .tipo { background:#fff; border:1px solid #e2e5ea; border-radius:6px; padding:.7rem .9rem;
-                margin-bottom:.4rem; display:flex; align-items:center; gap:.8rem; }
-        .tipo-corpo { flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:.25rem; }
-        .tipo-badge { background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; border-radius:10px;
-                      padding:.1rem .5rem; font-size:.68rem; align-self:flex-start; max-width:100%; word-break:break-word; }
-        .tipo-desc { font-size:.86rem; color:#0f172a; line-height:1.4; word-break:break-word; overflow-wrap:anywhere; }
-        .tipo-info { display:flex; gap:.4rem; flex-wrap:wrap; margin-top:.15rem; }
-        .tipo-info span { background:#f9fafb; border:1px solid #e5e7eb; color:#4b5563; border-radius:4px;
-                          padding:.1rem .45rem; font-size:.72rem; }
-        .tipo-info .saldo-ok { background:#dcfce7; border-color:#86efac; color:#166534; }
-        .tipo-info .saldo-zero { background:#fee2e2; border-color:#fecaca; color:#991b1b; }
-        .tipo.esgotado { opacity:.6; }
-        .btn-registrar { background:#1a3a6b; color:#fff; border:none; border-radius:5px;
-                         padding:.42rem .85rem; font-size:.8rem; cursor:pointer; white-space:nowrap; flex:0 0 auto; }
-        .btn-registrar:hover { background:#16325c; }
-        .btn-registrar:disabled { background:#e5e7eb; color:#9ca3af; cursor:not-allowed; }
+    .resumo-compacto {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: .7rem 1.1rem;
+      margin-bottom: 1.25rem;
+      font-size: .86rem;
+      color: #0c4a6e;
+      display: flex;
+      gap: 1.6rem;
+      flex-wrap: wrap;
+      align-items: center;
+    }
 
-        .vazio { text-align:center; padding:2.5rem 1rem; color:#6b7280; background:#fff;
-                 border:1px solid #e2e5ea; border-radius:8px; }
-        .aviso { background:#fef3c7; border:1px solid #fcd34d; color:#92400e; padding:1rem 1.2rem;
-                 border-radius:8px; margin-bottom:1.25rem; font-size:.9rem; }
+    .resumo-compacto strong {
+      color: #1a3a6b;
+      font-size: 1.05rem;
+    }
 
-        .modal-fundo { position:fixed; inset:0; background:rgba(15,23,42,.45); z-index:100;
-                       display:flex; align-items:center; justify-content:center; padding:16px; }
-        .modal-fundo.hidden { display:none; }
-        .modal { background:#fff; border-radius:10px; width:100%; max-width:540px;
-                 box-shadow:0 20px 50px rgba(0,0,0,.25); max-height:90vh; display:flex; flex-direction:column; }
-        .modal-topo { background:#1a3a6b; color:#fff; padding:.85rem 1.15rem; border-radius:10px 10px 0 0;
-                      display:flex; justify-content:space-between; align-items:center; }
-        .modal-topo h4 { margin:0; font-size:.92rem; font-weight:500; color:#fff; }
-        .modal-x { background:none; border:none; color:#c8d6ed; font-size:1.4rem; line-height:1; cursor:pointer; padding:0 .25rem; }
-        .modal-x:hover { color:#fff; }
-        .modal-corpo { padding:1.05rem 1.15rem; overflow-y:auto; }
-        .modal-badge { display:inline-block; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe;
-                       border-radius:10px; padding:.15rem .6rem; font-size:.72rem; margin:0 0 .35rem; }
-        .modal-desc { font-size:.9rem; color:#0f172a; font-weight:500; line-height:1.45; margin:0 0 .5rem; word-break:break-word; }
-        .modal-regra { background:#f0f9ff; border:1px solid #bfdbfe; border-radius:6px; padding:.55rem .75rem;
-                       font-size:.8rem; color:#0c4a6e; margin-bottom:.9rem; }
-        .modal-campo { display:flex; flex-direction:column; gap:.25rem; margin-bottom:.85rem; }
-        .modal-campo label { font-size:.78rem; font-weight:500; color:#374151; }
-        .modal-campo input, .modal-campo textarea { padding:.55rem .7rem; border:1px solid #d1d5db;
-                       border-radius:6px; font-size:.87rem; width:100%; box-sizing:border-box; font-family:inherit; }
-        .modal-campo textarea { resize:vertical; min-height:80px; }
-        .modal-campo input:focus, .modal-campo textarea:focus { outline:none; border-color:#1a3a6b;
-                       box-shadow:0 0 0 2px rgba(26,58,107,.12); }
-        .modal-campo .ajuda { font-size:.73rem; color:#6b7280; }
-        .modal-linha { display:flex; gap:.8rem; align-items:flex-end; }
-        .modal-linha .modal-campo { flex:0 0 130px; }
-        .modal-total { flex:1 1 auto; background:#1a3a6b; color:#fff; border-radius:6px;
-                       padding:.55rem .8rem; font-size:.85rem; margin-bottom:.85rem; }
-        .modal-total strong { font-size:1.05rem; }
-        .upload-area { border:2px dashed #cbd5e1; border-radius:8px; padding:.9rem; text-align:center; background:#f9fafb; }
-        .upload-area:hover { border-color:#1a3a6b; background:#f0f9ff; }
-        .upload-area input[type=file] { display:block; margin:.45rem auto 0; max-width:300px; font-size:.8rem; }
-        .upload-area .formatos { font-size:.73rem; color:#6b7280; }
-        .modal-acoes { padding:.8rem 1.15rem; border-top:1px solid #e5e7eb; display:flex; justify-content:flex-end; gap:.5rem; }
-    </style>
+    .filtros {
+      display: flex;
+      gap: .7rem;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      margin-bottom: .9rem;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      padding: .7rem .85rem;
+    }
+
+    .filtro-campo {
+      display: flex;
+      flex-direction: column;
+      gap: .2rem;
+      flex: 1;
+      min-width: 170px;
+    }
+
+    .filtro-campo label {
+      font-size: .72rem;
+      font-weight: 500;
+      color: #6b7280;
+    }
+
+    .filtro-campo select,
+    .filtro-campo input {
+      padding: .42rem .55rem;
+      border: 1px solid #d1d5db;
+      border-radius: 5px;
+      font-size: .82rem;
+      background: #fff;
+    }
+
+    .filtro-campo select:focus,
+    .filtro-campo input:focus {
+      outline: none;
+      border-color: #1a3a6b;
+      box-shadow: 0 0 0 2px rgba(26, 58, 107, .12);
+    }
+
+    .btn-limpar {
+      background: #fff;
+      border: 1px solid #d1d5db;
+      color: #6b7280;
+      border-radius: 5px;
+      padding: .42rem .8rem;
+      font-size: .8rem;
+      cursor: pointer;
+      height: 31px;
+    }
+
+    .btn-limpar:hover {
+      background: #f3f4f6;
+      color: #374151;
+    }
+
+    .filtro-info {
+      font-size: .78rem;
+      color: #6b7280;
+      margin: -.3rem 0 .8rem;
+    }
+
+    .filtro-info strong {
+      color: #1a3a6b;
+    }
+
+    .grupo-cat {
+      display: flex;
+      align-items: baseline;
+      gap: .5rem;
+      margin: 1.1rem 0 .5rem;
+      padding-bottom: .3rem;
+      border-bottom: 1px solid #e2e5ea;
+    }
+
+    .grupo-cat:first-child {
+      margin-top: 0;
+    }
+
+    .grupo-nome {
+      font-size: .82rem;
+      font-weight: 600;
+      color: #1a3a6b;
+    }
+
+    .grupo-conta {
+      font-size: .72rem;
+      color: #9ca3af;
+      margin-left: auto;
+    }
+
+    .tipo {
+      background: #fff;
+      border: 1px solid #e2e5ea;
+      border-radius: 6px;
+      padding: .7rem .9rem;
+      margin-bottom: .4rem;
+      display: flex;
+      align-items: center;
+      gap: .8rem;
+    }
+
+    .tipo-corpo {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: .25rem;
+    }
+
+    .tipo-badge {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: .1rem .5rem;
+      font-size: .68rem;
+      align-self: flex-start;
+      max-width: 100%;
+      word-break: break-word;
+    }
+
+    .tipo-desc {
+      font-size: .86rem;
+      color: #0f172a;
+      line-height: 1.4;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    .tipo-info {
+      display: flex;
+      gap: .4rem;
+      flex-wrap: wrap;
+      margin-top: .15rem;
+    }
+
+    .tipo-info span {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      color: #4b5563;
+      border-radius: 4px;
+      padding: .1rem .45rem;
+      font-size: .72rem;
+    }
+
+    .tipo-info .saldo-ok {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+
+    .tipo-info .saldo-zero {
+      background: #fee2e2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .tipo.esgotado {
+      opacity: .6;
+    }
+
+    .btn-registrar {
+      background: #1a3a6b;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      padding: .42rem .85rem;
+      font-size: .8rem;
+      cursor: pointer;
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+
+    .btn-registrar:hover {
+      background: #16325c;
+    }
+
+    .btn-registrar:disabled {
+      background: #e5e7eb;
+      color: #9ca3af;
+      cursor: not-allowed;
+    }
+
+    .vazio {
+      text-align: center;
+      padding: 2.5rem 1rem;
+      color: #6b7280;
+      background: #fff;
+      border: 1px solid #e2e5ea;
+      border-radius: 8px;
+    }
+
+    .aviso {
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      padding: 1rem 1.2rem;
+      border-radius: 8px;
+      margin-bottom: 1.25rem;
+      font-size: .9rem;
+    }
+
+    .modal-fundo {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, .45);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-fundo.hidden {
+      display: none;
+    }
+
+    .modal {
+      background: #fff;
+      border-radius: 10px;
+      width: 100%;
+      max-width: 540px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, .25);
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-topo {
+      background: #1a3a6b;
+      color: #fff;
+      padding: .85rem 1.15rem;
+      border-radius: 10px 10px 0 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-topo h4 {
+      margin: 0;
+      font-size: .92rem;
+      font-weight: 500;
+      color: #fff;
+    }
+
+    .modal-x {
+      background: none;
+      border: none;
+      color: #c8d6ed;
+      font-size: 1.4rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0 .25rem;
+    }
+
+    .modal-x:hover {
+      color: #fff;
+    }
+
+    .modal-corpo {
+      padding: 1.05rem 1.15rem;
+      overflow-y: auto;
+    }
+
+    .modal-badge {
+      display: inline-block;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: .15rem .6rem;
+      font-size: .72rem;
+      margin: 0 0 .35rem;
+    }
+
+    .modal-desc {
+      font-size: .9rem;
+      color: #0f172a;
+      font-weight: 500;
+      line-height: 1.45;
+      margin: 0 0 .5rem;
+      word-break: break-word;
+    }
+
+    .modal-regra {
+      background: #f0f9ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 6px;
+      padding: .55rem .75rem;
+      font-size: .8rem;
+      color: #0c4a6e;
+      margin-bottom: .9rem;
+    }
+
+    .modal-campo {
+      display: flex;
+      flex-direction: column;
+      gap: .25rem;
+      margin-bottom: .85rem;
+    }
+
+    .modal-campo label {
+      font-size: .78rem;
+      font-weight: 500;
+      color: #374151;
+    }
+
+    .modal-campo input,
+    .modal-campo textarea {
+      padding: .55rem .7rem;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: .87rem;
+      width: 100%;
+      box-sizing: border-box;
+      font-family: inherit;
+    }
+
+    .modal-campo textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    .modal-campo input:focus,
+    .modal-campo textarea:focus {
+      outline: none;
+      border-color: #1a3a6b;
+      box-shadow: 0 0 0 2px rgba(26, 58, 107, .12);
+    }
+
+    .modal-campo .ajuda {
+      font-size: .73rem;
+      color: #6b7280;
+    }
+
+    .modal-linha {
+      display: flex;
+      gap: .8rem;
+      align-items: flex-end;
+    }
+
+    .modal-linha .modal-campo {
+      flex: 0 0 130px;
+    }
+
+    .modal-total {
+      flex: 1 1 auto;
+      background: #1a3a6b;
+      color: #fff;
+      border-radius: 6px;
+      padding: .55rem .8rem;
+      font-size: .85rem;
+      margin-bottom: .85rem;
+    }
+
+    .modal-total strong {
+      font-size: 1.05rem;
+    }
+
+    .upload-area {
+      border: 2px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: .9rem;
+      text-align: center;
+      background: #f9fafb;
+    }
+
+    .upload-area:hover {
+      border-color: #1a3a6b;
+      background: #f0f9ff;
+    }
+
+    .upload-area input[type=file] {
+      display: block;
+      margin: .45rem auto 0;
+      max-width: 300px;
+      font-size: .8rem;
+    }
+
+    .upload-area .formatos {
+      font-size: .73rem;
+      color: #6b7280;
+    }
+
+    .modal-acoes {
+      padding: .8rem 1.15rem;
+      border-top: 1px solid #e5e7eb;
+      display: flex;
+      justify-content: flex-end;
+      gap: .5rem;
+    }
+  </style>
 </head>
+
 <body>
 
-<header>
+  <header>
     <nav class="navbar">
-        <span class="navbar-marca">IFBA — Registrar Atividade</span>
-        <div class="navbar-usuario">
-            <a th:href="@{/discente/atividades}" class="btn btn-secundario btn-sm">Minhas atividades</a>
-            <form th:action="@{/discente/logout}" method="post" style="display:inline">
-                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                <button type="submit" class="btn btn-secundario btn-sm">Sair</button>
-            </form>
-        </div>
+      <span class="navbar-marca">IFBA — Registrar Atividade</span>
+      <div class="navbar-usuario">
+        <a th:href="@{/discente/atividades}" class="btn btn-secundario btn-sm">Minhas atividades</a>
+        <form th:action="@{/discente/logout}" method="post" style="display:inline">
+          <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+          <button type="submit" class="btn btn-secundario btn-sm">Sair</button>
+        </form>
+      </div>
     </nav>
-</header>
+  </header>
 
-<main class="container">
+  <main class="container">
 
     <div th:if="${sucesso}" class="alerta alerta-sucesso" th:text="${sucesso}"></div>
     <div th:if="${erro}" class="alerta alerta-erro" th:text="${erro}"></div>
 
     <div class="topo-pagina">
-        <div>
-            <h2>Tipos disponíveis no barema</h2>
-            <p>Escolha o tipo de atividade que deseja registrar e anexe o comprovante.</p>
-        </div>
-        <a th:href="@{/discente/atividades}" class="btn btn-secundario">Voltar às minhas atividades</a>
+      <div>
+        <h2>Tipos disponíveis no barema</h2>
+        <p>Escolha o tipo de atividade que deseja registrar e anexe o comprovante.</p>
+      </div>
+      <a th:href="@{/discente/atividades}" class="btn btn-secundario">Voltar às minhas atividades</a>
     </div>
 
     <div class="aviso" th:if="${submissao}">
-        Sua submissão está em análise pela coordenação. Novos registros ficam bloqueados até o retorno.
+      Sua submissão está em análise pela coordenação. Novos registros ficam bloqueados até o retorno.
     </div>
 
     <div class="resumo-compacto" th:if="${progresso}">
-        <span>Progresso:
-            <strong th:text="${progresso.horasAproveitadas}">0</strong> de
-            <span th:text="${progresso.horasExigidas}">0</span>h</span>
-        <span>Categorias pontuadas:
-            <strong th:text="${progresso.categoriasPontuadas}">0</strong> de
-            <span th:text="${progresso.minimoCategorias}">0</span></span>
-        <span>Atividades cadastradas:
-            <strong th:text="${progresso.totalAtividades}">0</strong></span>
+      <span>Progresso:
+        <strong th:text="${progresso.horasAproveitadas}">0</strong> de
+        <span th:text="${progresso.horasExigidas}">0</span>h</span>
+      <span>Categorias pontuadas:
+        <strong th:text="${progresso.categoriasPontuadas}">0</strong> de
+        <span th:text="${progresso.minimoCategorias}">0</span></span>
+      <span>Atividades cadastradas:
+        <strong th:text="${progresso.totalAtividades}">0</strong></span>
     </div>
 
     <div class="filtros">
-        <div class="filtro-campo">
-            <label for="f-busca">Buscar tipo de atividade</label>
-            <input type="text" id="f-busca" placeholder="Digite para filtrar..." autocomplete="off">
-        </div>
-        <div class="filtro-campo">
-            <label for="f-cat">Categoria</label>
-            <select id="f-cat"><option value="">Todas as categorias</option></select>
-        </div>
-        <div class="filtro-campo">
-            <label for="f-sub">Subcategoria</label>
-            <select id="f-sub"><option value="">Todas as subcategorias</option></select>
-        </div>
-        <div class="filtro-campo" style="flex:0 0 auto; min-width:auto;">
-            <label for="f-disp">Exibir</label>
-            <select id="f-disp">
-                <option value="disponiveis">Com saldo</option>
-                <option value="todos">Todos</option>
-            </select>
-        </div>
-        <button type="button" class="btn-limpar" id="limpar">Limpar</button>
+      <div class="filtro-campo">
+        <label for="f-busca">Buscar tipo de atividade</label>
+        <input type="text" id="f-busca" placeholder="Digite para filtrar..." autocomplete="off">
+      </div>
+      <div class="filtro-campo">
+        <label for="f-cat">Categoria</label>
+        <select id="f-cat">
+          <option value="">Todas as categorias</option>
+        </select>
+      </div>
+      <div class="filtro-campo">
+        <label for="f-sub">Subcategoria</label>
+        <select id="f-sub">
+          <option value="">Todas as subcategorias</option>
+        </select>
+      </div>
+      <div class="filtro-campo" style="flex:0 0 auto; min-width:auto;">
+        <label for="f-disp">Exibir</label>
+        <select id="f-disp">
+          <option value="disponiveis">Com saldo</option>
+          <option value="todos">Todos</option>
+        </select>
+      </div>
+      <button type="button" class="btn-limpar" id="limpar">Limpar</button>
     </div>
     <div class="filtro-info" id="info"></div>
 
     <div id="lista-tipos"></div>
 
-</main>
+  </main>
 
-<!-- ── Modal de registro ─────────────────────────────────────── -->
-<div class="modal-fundo hidden" id="modal-reg" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
-  <div class="modal">
-    <form th:action="@{/discente/atividades}" method="post" enctype="multipart/form-data" id="form-reg">
-      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-      <input type="hidden" name="tipoAtividadeId" id="modal-tipo-id">
+  <!-- ── Modal de registro ─────────────────────────────────────── -->
+  <div class="modal-fundo hidden" id="modal-reg" role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+    <div class="modal">
+      <form th:action="@{/discente/atividades}" method="post" enctype="multipart/form-data" id="form-reg">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+        <input type="hidden" name="tipoAtividadeId" id="modal-tipo-id">
 
-      <div class="modal-topo">
-        <h4 id="modal-titulo">Registrar atividade</h4>
-        <button type="button" class="modal-x" id="modal-x" aria-label="Fechar">&times;</button>
-      </div>
-
-      <div class="modal-corpo">
-        <p class="modal-badge" id="modal-breadcrumb"></p>
-        <p class="modal-desc" id="modal-descricao"></p>
-        <div class="modal-regra" id="modal-regra"></div>
-
-        <div class="modal-campo">
-          <label for="modal-desc-campo">Descrição da atividade</label>
-          <textarea id="modal-desc-campo" name="descricao" maxlength="500" required
-                    placeholder="Descreva o que você realizou: nome do evento, instituição, carga horária..."></textarea>
-          <span class="ajuda">Até 500 caracteres.</span>
+        <div class="modal-topo">
+          <h4 id="modal-titulo">Registrar atividade</h4>
+          <button type="button" class="modal-x" id="modal-x" aria-label="Fechar">&times;</button>
         </div>
 
-        <div class="modal-linha">
-          <div class="modal-campo" style="flex:1;">
-            <label for="modal-data-inicio">Data de início</label>
-            <input type="date" id="modal-data-inicio" name="dataInicio" required>
-          </div>
-          <div class="modal-campo" style="flex:1;">
-            <label for="modal-data-fim">Data de término <span style="font-weight:400;color:#6b7280;">(opcional)</span></label>
-            <input type="date" id="modal-data-fim" name="dataFim">
-          </div>
-        </div>
-        <span class="ajuda" style="display:block; margin:-.5rem 0 .9rem; font-size:.73rem; color:#6b7280;">
-          Preencha o término apenas se a atividade se estendeu por um período.
-          Para atividades de um dia só, informe apenas o início.
-        </span>
+        <div class="modal-corpo">
+          <p class="modal-badge" id="modal-breadcrumb"></p>
+          <p class="modal-desc" id="modal-descricao"></p>
+          <div class="modal-regra" id="modal-regra"></div>
 
-        <div class="modal-linha">
           <div class="modal-campo">
-            <label for="modal-qtd">Utilizações</label>
-            <input type="number" id="modal-qtd" name="quantidadeUtilizacoes" min="1" value="1" required>
+            <label for="modal-desc-campo">Descrição da atividade</label>
+            <textarea id="modal-desc-campo" name="descricao" maxlength="500" required
+              placeholder="Descreva o que você realizou: nome do evento, instituição, carga horária..."></textarea>
+            <span class="ajuda">Até 500 caracteres.</span>
           </div>
-          <div class="modal-total">
-            Total deste registro: <strong id="modal-total">—</strong>
+
+          <div class="modal-linha">
+            <div class="modal-campo" style="flex:1;">
+              <label for="modal-data-inicio">Data de início</label>
+              <input type="date" id="modal-data-inicio" name="dataInicio" required>
+            </div>
+            <div class="modal-campo" style="flex:1;">
+              <label for="modal-data-fim">Data de término <span
+                  style="font-weight:400;color:#6b7280;">(opcional)</span></label>
+              <input type="date" id="modal-data-fim" name="dataFim">
+            </div>
+            <span class="ajuda" style="display:block; margin:-.5rem 0 .9rem;
+              font-size:.73rem; color:#92400e;" th:if="${dataMatricula}">
+              Sua matrícula no curso é de
+              <strong th:text="${#temporals.format(dataMatricula, 'dd/MM/yyyy')}">00/00/0000</strong>.
+              Atividades anteriores a essa data não podem ser registradas.
+            </span>
+          </div>
+          <span class="ajuda" style="display:block; margin:-.5rem 0 .9rem; font-size:.73rem; color:#6b7280;">
+            Preencha o término apenas se a atividade se estendeu por um período.
+            Para atividades de um dia só, informe apenas o início.
+          </span>
+
+          <div class="modal-linha">
+            <div class="modal-campo">
+              <label for="modal-qtd">Utilizações</label>
+              <input type="number" id="modal-qtd" name="quantidadeUtilizacoes" min="1" value="1" required>
+            </div>
+            <div class="modal-total">
+              Total deste registro: <strong id="modal-total">—</strong>
+            </div>
+          </div>
+          <span class="ajuda" style="display:block; margin:-.5rem 0 .9rem; font-size:.73rem; color:#6b7280;"
+            id="modal-ajuda-qtd"></span>
+
+          <div class="modal-campo">
+            <label>Comprovantes</label>
+            <div class="upload-area">
+              <div class="formatos">PDF, PNG ou JPG — no máximo 10 arquivos por registro</div>
+              <input type="file" name="comprovantes" accept=".pdf,.png,.jpg,.jpeg" multiple required>
+            </div>
+            <span class="ajuda">Anexe certificados, declarações ou outros documentos que comprovem a atividade.</span>
           </div>
         </div>
-        <span class="ajuda" style="display:block; margin:-.5rem 0 .9rem; font-size:.73rem; color:#6b7280;"
-              id="modal-ajuda-qtd"></span>
 
-        <div class="modal-campo">
-          <label>Comprovantes</label>
-          <div class="upload-area">
-            <div class="formatos">PDF, PNG ou JPG — no máximo 10 arquivos por registro</div>
-            <input type="file" name="comprovantes" accept=".pdf,.png,.jpg,.jpeg" multiple required>
-          </div>
-          <span class="ajuda">Anexe certificados, declarações ou outros documentos que comprovem a atividade.</span>
+        <div class="modal-acoes">
+          <button type="button" class="btn btn-secundario" id="modal-cancelar">Cancelar</button>
+          <button type="submit" class="btn btn-primario">Registrar atividade</button>
         </div>
-      </div>
-
-      <div class="modal-acoes">
-        <button type="button" class="btn btn-secundario" id="modal-cancelar">Cancelar</button>
-        <button type="submit" class="btn btn-primario">Registrar atividade</button>
-      </div>
-    </form>
+      </form>
+    </div>
   </div>
-</div>
 
-<footer>
+  <footer>
     <p>IFBA Campus Vitória da Conquista &mdash; Bacharelado em Sistemas de Informação</p>
-</footer>
+  </footer>
 
-<script th:inline="javascript">
-/*<![CDATA[*/
-function lerJson(raw) {
-  try { const v = JSON.parse(raw); return Array.isArray(v) ? v : []; }
-  catch (e) { console.error('Falha ao ler dados da tela:', e); return []; }
-}
-const dadosTipos = lerJson(/*[[${tiposJson}]]*/ '[]');
-const submissaoAberta = /*[[${submissao != null}]]*/ false;
+  <script th:inline="javascript">
+    /*<![CDATA[*/
+    function lerJson(raw) {
+      try { const v = JSON.parse(raw); return Array.isArray(v) ? v : []; }
+      catch (e) { console.error('Falha ao ler dados da tela:', e); return []; }
+    }
+    const dadosTipos = lerJson(/*[[${tiposJson}]]*/ '[]');
+    const submissaoAberta = /*[[${submissao != null}]]*/ false;
 
-const $ = s => document.querySelector(s);
-const esc = s => String(s == null ? '' : s)
-  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    const $ = s => document.querySelector(s);
+    const esc = s => String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-// ── Filtros e listagem ──────────────────────────────────────────────────
-const lista = $('#lista-tipos');
-const busca = $('#f-busca'), selCat = $('#f-cat'),
+    // ── Filtros e listagem ──────────────────────────────────────────────────
+    const lista = $('#lista-tipos');
+    const busca = $('#f-busca'), selCat = $('#f-cat'),
       selSub = $('#f-sub'), selDisp = $('#f-disp'), info = $('#info');
 
-const categorias = [], subcategorias = [];
-dadosTipos.forEach(t => {
-  if (t.categoriaId && !categorias.some(c => c.id === t.categoriaId))
-    categorias.push({ id: t.categoriaId, nome: t.categoriaNome });
-  if (t.subcategoriaId && !subcategorias.some(s => s.id === t.subcategoriaId))
-    subcategorias.push({ id: t.subcategoriaId, nome: t.subcategoriaNome,
-                         categoriaId: t.categoriaId, categoriaNome: t.categoriaNome });
-});
+    const categorias = [], subcategorias = [];
+    dadosTipos.forEach(t => {
+      if (t.categoriaId && !categorias.some(c => c.id === t.categoriaId))
+        categorias.push({ id: t.categoriaId, nome: t.categoriaNome });
+      if (t.subcategoriaId && !subcategorias.some(s => s.id === t.subcategoriaId))
+        subcategorias.push({
+          id: t.subcategoriaId, nome: t.subcategoriaNome,
+          categoriaId: t.categoriaId, categoriaNome: t.categoriaNome
+        });
+    });
 
-selCat.innerHTML = '<option value="">Todas as categorias</option>'
-  + categorias.map(c => '<option value="' + esc(c.id) + '">' + esc(c.nome) + '</option>').join('');
+    selCat.innerHTML = '<option value="">Todas as categorias</option>'
+      + categorias.map(c => '<option value="' + esc(c.id) + '">' + esc(c.nome) + '</option>').join('');
 
-function popularSub() {
-  const disp = selCat.value ? subcategorias.filter(s => s.categoriaId === selCat.value) : subcategorias;
-  const rotulo = s => selCat.value ? s.nome : s.categoriaNome + ' › ' + s.nome;
-  selSub.innerHTML = '<option value="">Todas as subcategorias</option>'
-    + disp.map(s => '<option value="' + esc(s.id) + '">' + esc(rotulo(s)) + '</option>').join('');
-  selSub.disabled = disp.length === 0;
-}
+    function popularSub() {
+      const disp = selCat.value ? subcategorias.filter(s => s.categoriaId === selCat.value) : subcategorias;
+      const rotulo = s => selCat.value ? s.nome : s.categoriaNome + ' › ' + s.nome;
+      selSub.innerHTML = '<option value="">Todas as subcategorias</option>'
+        + disp.map(s => '<option value="' + esc(s.id) + '">' + esc(rotulo(s)) + '</option>').join('');
+      selSub.disabled = disp.length === 0;
+    }
 
-function passa(t) {
-  const termo = busca.value.trim().toLowerCase();
-  if (termo && !String(t.descricao).toLowerCase().includes(termo)) return false;
-  if (selCat.value && t.categoriaId !== selCat.value) return false;
-  if (selSub.value && t.subcategoriaId !== selSub.value) return false;
-  if (selDisp.value === 'disponiveis' && t.utilizacoesRestantes <= 0) return false;
-  return true;
-}
+    function passa(t) {
+      const termo = busca.value.trim().toLowerCase();
+      if (termo && !String(t.descricao).toLowerCase().includes(termo)) return false;
+      if (selCat.value && t.categoriaId !== selCat.value) return false;
+      if (selSub.value && t.subcategoriaId !== selSub.value) return false;
+      if (selDisp.value === 'disponiveis' && t.utilizacoesRestantes <= 0) return false;
+      return true;
+    }
 
-function render() {
-  const filtrados = dadosTipos.filter(passa);
-  info.innerHTML = '<strong>' + filtrados.length + '</strong> de <strong>'
-    + dadosTipos.length + '</strong> tipo(s) exibido(s)';
+    function render() {
+      const filtrados = dadosTipos.filter(passa);
+      info.innerHTML = '<strong>' + filtrados.length + '</strong> de <strong>'
+        + dadosTipos.length + '</strong> tipo(s) exibido(s)';
 
-  if (!filtrados.length) {
-    lista.innerHTML = '<div class="vazio"><p>Nenhum tipo corresponde ao filtro.</p></div>';
-    return;
-  }
+      if (!filtrados.length) {
+        lista.innerHTML = '<div class="vazio"><p>Nenhum tipo corresponde ao filtro.</p></div>';
+        return;
+      }
 
-  const grupos = [];
-  filtrados.forEach(t => {
-    let g = grupos.find(x => x.id === t.categoriaId);
-    if (!g) { g = { id: t.categoriaId, nome: t.categoriaNome, itens: [] }; grupos.push(g); }
-    g.itens.push(t);
-  });
+      const grupos = [];
+      filtrados.forEach(t => {
+        let g = grupos.find(x => x.id === t.categoriaId);
+        if (!g) { g = { id: t.categoriaId, nome: t.categoriaNome, itens: [] }; grupos.push(g); }
+        g.itens.push(t);
+      });
 
-  lista.innerHTML = grupos.map(g =>
-    '<div class="grupo-cat">'
-    + '<span class="grupo-nome">' + esc(g.nome) + '</span>'
-    + '<span class="grupo-conta">' + g.itens.length + ' tipo(s)</span>'
-    + '</div>'
-    + g.itens.map(t => {
-        const restantes = t.utilizacoesRestantes;
-        const semSaldo = restantes <= 0;
-        const classeSaldo = semSaldo ? 'saldo-zero' : 'saldo-ok';
-        return '<div class="tipo' + (semSaldo ? ' esgotado' : '') + '">'
-          + '<div class="tipo-corpo">'
-          +   '<span class="tipo-badge">' + esc(t.breadcrumb) + '</span>'
-          +   '<span class="tipo-desc">' + esc(t.descricao) + '</span>'
-          +   '<span class="tipo-info">'
-          +     '<span>' + esc(t.valorPorRegistro) + ' horas por ' + esc(t.unidade) + '</span>'
-          +     '<span class="' + classeSaldo + '">' + restantes + ' de '
-                  + esc(t.maxUtilizacoes) + ' restante(s)</span>'
-          +     '<span>máx. ' + esc(t.maximoTotal) + 'h</span>'
-          +   '</span>'
-          + '</div>'
-          + '<button type="button" class="btn-registrar" data-id="' + esc(t.tipoAtividadeId) + '"'
-              + (semSaldo || submissaoAberta ? ' disabled' : '') + '>'
-              + (semSaldo ? 'Sem saldo' : 'Registrar') + '</button>'
-          + '</div>';
-      }).join('')
-  ).join('');
+      lista.innerHTML = grupos.map(g =>
+        '<div class="grupo-cat">'
+        + '<span class="grupo-nome">' + esc(g.nome) + '</span>'
+        + '<span class="grupo-conta">' + g.itens.length + ' tipo(s)</span>'
+        + '</div>'
+        + g.itens.map(t => {
+          const restantes = t.utilizacoesRestantes;
+          const semSaldo = restantes <= 0;
+          const classeSaldo = semSaldo ? 'saldo-zero' : 'saldo-ok';
+          return '<div class="tipo' + (semSaldo ? ' esgotado' : '') + '">'
+            + '<div class="tipo-corpo">'
+            + '<span class="tipo-badge">' + esc(t.breadcrumb) + '</span>'
+            + '<span class="tipo-desc">' + esc(t.descricao) + '</span>'
+            + '<span class="tipo-info">'
+            + '<span>' + esc(t.valorPorRegistro) + ' horas por ' + esc(t.unidade) + '</span>'
+            + '<span class="' + classeSaldo + '">' + restantes + ' de '
+            + esc(t.maxUtilizacoes) + ' restante(s)</span>'
+            + '<span>máx. ' + esc(t.maximoTotal) + 'h</span>'
+            + '</span>'
+            + '</div>'
+            + '<button type="button" class="btn-registrar" data-id="' + esc(t.tipoAtividadeId) + '"'
+            + (semSaldo || submissaoAberta ? ' disabled' : '') + '>'
+            + (semSaldo ? 'Sem saldo' : 'Registrar') + '</button>'
+            + '</div>';
+        }).join('')
+      ).join('');
 
-  lista.querySelectorAll('.btn-registrar').forEach(b => {
-    b.addEventListener('click', () => abrirModal(b.dataset.id));
-  });
-}
+      lista.querySelectorAll('.btn-registrar').forEach(b => {
+        b.addEventListener('click', () => abrirModal(b.dataset.id));
+      });
+    }
 
-selCat.addEventListener('change', () => { selSub.value = ''; popularSub(); render(); });
-[busca, selSub, selDisp].forEach(el => el.addEventListener('input', render));
-$('#limpar').addEventListener('click', () => {
-  busca.value = ''; selCat.value = ''; selDisp.value = 'disponiveis';
-  popularSub(); render();
-});
+    selCat.addEventListener('change', () => { selSub.value = ''; popularSub(); render(); });
+    [busca, selSub, selDisp].forEach(el => el.addEventListener('input', render));
+    $('#limpar').addEventListener('click', () => {
+      busca.value = ''; selCat.value = ''; selDisp.value = 'disponiveis';
+      popularSub(); render();
+    });
 
-popularSub();
-render();
+    popularSub();
+    render();
 
-// ── Modal ───────────────────────────────────────────────────────────────
-let tipoAtual = null;
+    // ── Modal ───────────────────────────────────────────────────────────────
+    let tipoAtual = null;
 
-function atualizarTotal() {
-  if (!tipoAtual) return;
-  const qtd = parseInt($('#modal-qtd').value) || 0;
-  const total = qtd > 0 ? qtd * tipoAtual.valorPorRegistro : 0;
-  $('#modal-total').textContent = total > 0 ? (total + ' horas') : '—';
-}
+    function atualizarTotal() {
+      if (!tipoAtual) return;
+      const qtd = parseInt($('#modal-qtd').value) || 0;
+      const total = qtd > 0 ? qtd * tipoAtual.valorPorRegistro : 0;
+      $('#modal-total').textContent = total > 0 ? (total + ' horas') : '—';
+    }
 
-function abrirModal(tipoId) {
-  const t = dadosTipos.find(x => x.tipoAtividadeId === tipoId);
-  if (!t) return;
-  tipoAtual = t;
+    function abrirModal(tipoId) {
+      const t = dadosTipos.find(x => x.tipoAtividadeId === tipoId);
+      if (!t) return;
+      tipoAtual = t;
 
-  $('#modal-breadcrumb').textContent = t.breadcrumb || '';
-  $('#modal-descricao').textContent = t.descricao || '';
-  $('#modal-regra').innerHTML =
-    'Cada registro vale <strong>' + esc(t.valorPorRegistro) + ' horas por ' + esc(t.unidade)
-    + '</strong>. Você ainda pode registrar este tipo <strong>' + t.utilizacoesRestantes
-    + '</strong> vez(es).';
+      $('#modal-breadcrumb').textContent = t.breadcrumb || '';
+      $('#modal-descricao').textContent = t.descricao || '';
+      $('#modal-regra').innerHTML =
+        'Cada registro vale <strong>' + esc(t.valorPorRegistro) + ' horas por ' + esc(t.unidade)
+        + '</strong>. Você ainda pode registrar este tipo <strong>' + t.utilizacoesRestantes
+        + '</strong> vez(es).';
 
-  $('#form-reg').reset();
-  $('#modal-tipo-id').value = t.tipoAtividadeId;   // o reset limpa o hidden
+      $('#form-reg').reset();
+      $('#modal-tipo-id').value = t.tipoAtividadeId;   // o reset limpa o hidden
 
-  const campoQtd = $('#modal-qtd');
-  campoQtd.value = 1;
-  campoQtd.max = t.utilizacoesRestantes;
-  $('#modal-ajuda-qtd').textContent =
-    'Informe quantas utilizações o comprovante anexado representa. Máximo disponível: '
-    + t.utilizacoesRestantes + '.';
+      const campoQtd = $('#modal-qtd');
+      campoQtd.value = 1;
+      campoQtd.max = t.utilizacoesRestantes;
+      $('#modal-ajuda-qtd').textContent =
+        'Informe quantas utilizações o comprovante anexado representa. Máximo disponível: '
+        + t.utilizacoesRestantes + '.';
 
-  $('#modal-data-fim').removeAttribute('min');
+      $('#modal-data-fim').removeAttribute('min');
 
-  atualizarTotal();
-  $('#modal-reg').classList.remove('hidden');
-  $('#modal-desc-campo').focus();
-}
+      atualizarTotal();
+      $('#modal-reg').classList.remove('hidden');
+      $('#modal-desc-campo').focus();
+    }
 
-function fecharModal() { $('#modal-reg').classList.add('hidden'); tipoAtual = null; }
+    function fecharModal() { $('#modal-reg').classList.add('hidden'); tipoAtual = null; }
 
-$('#modal-x').addEventListener('click', fecharModal);
-$('#modal-cancelar').addEventListener('click', fecharModal);
-$('#modal-reg').addEventListener('mousedown', e => {
-  if (e.target === $('#modal-reg')) fecharModal();
-});
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape' && !$('#modal-reg').classList.contains('hidden')) fecharModal();
-});
-$('#modal-qtd').addEventListener('input', atualizarTotal);
+    $('#modal-x').addEventListener('click', fecharModal);
+    $('#modal-cancelar').addEventListener('click', fecharModal);
+    $('#modal-reg').addEventListener('mousedown', e => {
+      if (e.target === $('#modal-reg')) fecharModal();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !$('#modal-reg').classList.contains('hidden')) fecharModal();
+    });
+    $('#modal-qtd').addEventListener('input', atualizarTotal);
 
-// nenhuma das datas pode estar no futuro; o término não pode anteceder o início
-const hoje = new Date().toISOString().split('T')[0];
-const campoInicio = $('#modal-data-inicio');
-const campoFim = $('#modal-data-fim');
-campoInicio.setAttribute('max', hoje);
-campoFim.setAttribute('max', hoje);
+    const hoje = new Date().toISOString().split('T')[0];
+    // Nulo quando o discente não tem data de matrícula registrada
+    const dataMatricula = /*[[${dataMatricula} != null
+      ? ${#temporals.format(dataMatricula, 'yyyy-MM-dd')} : null]]*/ null;
 
-campoInicio.addEventListener('change', () => {
-  campoFim.setAttribute('min', campoInicio.value || '');
-  if (campoFim.value && campoInicio.value && campoFim.value < campoInicio.value) {
-    campoFim.value = '';
-  }
-});
-/*]]>*/
-</script>
+    const campoInicio = $('#modal-data-inicio');
+    const campoFim = $('#modal-data-fim');
+    campoInicio.setAttribute('max', hoje);
+    campoFim.setAttribute('max', hoje);
+
+    // O navegador já barra datas anteriores ao ingresso; o serviço confere de novo
+    if (dataMatricula) {
+      campoInicio.setAttribute('min', dataMatricula);
+      campoFim.setAttribute('min', dataMatricula);
+    }
+
+
+    campoInicio.addEventListener('change', () => {
+      campoFim.setAttribute('min', campoInicio.value || '');
+      if (campoFim.value && campoInicio.value && campoFim.value < campoInicio.value) {
+        campoFim.value = '';
+      }
+    });
+    /*]]>*/
+  </script>
 
 </body>
+
 </html>

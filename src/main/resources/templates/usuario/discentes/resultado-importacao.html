@@ -79,9 +79,10 @@
                 <div class="l">Erros</div>
             </div>
         </div>
-        <div class="nota-vazias" th:if="${resultado.linhasVazias > 0}">
-            <span th:text="${resultado.linhasVazias}">0</span> linha(s) sem conteúdo foram descartadas.
-            Planilhas exportadas costumam trazer linhas apenas formatadas — elas não são contadas como erro.
+        <div class="nota-vazias" th:if="${resultado.semDataMatricula > 0}">
+            <span th:text="${resultado.semDataMatricula}">0</span> linha(s) não
+            trouxeram data de matrícula legível. Esses discentes poderão registrar
+            atividades de qualquer data até que a informação seja importada.
         </div>
     </div>
 

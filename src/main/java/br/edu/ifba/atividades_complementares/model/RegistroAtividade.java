@@ -1,6 +1,7 @@
 package br.edu.ifba.atividades_complementares.model;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -81,6 +82,35 @@ public class RegistroAtividade extends BaseEntity {
     @Column(name = "observacao_avaliador", length = 500)
     private String observacaoAvaliador;
 
+    // ── Autoria da última decisão ───────────────────────────────────────
+    // Quem por último aprovou, rejeitou, devolveu ou corrigiu este registro.
+    // Serve para o colegiado saber o que já foi decidido e por quem.
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "avaliado_por_id")
+    private Usuario avaliadoPor;
+
+    @Column(name = "avaliado_em")
+    private LocalDateTime avaliadoEm;
+
+    // ── Rastro da correção ──────────────────────────────────────────────
+    // Preservam o que o discente cadastrou, para que a alteração fique
+    // visível a ele. Só são preenchidos na primeira correção.
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "tipo_atividade_original_id")
+    private TipoAtividade tipoAtividadeOriginal;
+
+    @Column(name = "quantidade_original")
+    private Integer quantidadeOriginal;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "corrigido_por_id")
+    private Usuario corrigidoPor;
+
+    @Column(name = "corrigido_em")
+    private LocalDateTime corrigidoEm;
+
     @OneToMany(
             mappedBy = "registroAtividade",
             cascade = CascadeType.ALL,
@@ -96,9 +126,19 @@ public class RegistroAtividade extends BaseEntity {
         this.comprovantes.add(comprovante);
     }
 
-    /** Só é editável pelo discente enquanto ninguém avaliou. */
+    /** O discente pode alterar enquanto pendente ou devolvido para correção. */
     public boolean isEditavel() {
-        return status == StatusRegistro.PENDENTE;
+        return status != null && status.permiteEdicao();
+    }
+
+    /** Verdadeiro quando a atividade se estendeu por um intervalo de dias. */
+    public boolean isPeriodo() {
+        return dataFim != null;
+    }
+
+    /** Verdadeiro quando o avaliador alterou o tipo ou a quantidade. */
+    public boolean isCorrigido() {
+        return corrigidoEm != null;
     }
 
     /** Valor de uma única utilização, conforme gravado no cadastro. */
@@ -108,8 +148,31 @@ public class RegistroAtividade extends BaseEntity {
         return (valorComputado == null ? 0 : valorComputado) / qtd;
     }
 
-    /** Verdadeiro quando a atividade se estendeu por um intervalo de dias. */
-    public boolean isPeriodo() {
-        return dataFim != null;
+    /**
+     * Guarda o estado original antes da primeira correção. Chamadas
+     * seguintes não sobrescrevem: o que interessa é o que o discente
+     * cadastrou, não o passo intermediário.
+     */
+    public void preservarOriginalSeNecessario() {
+        if (corrigidoEm == null) {
+            this.tipoAtividadeOriginal = this.tipoAtividade;
+            this.quantidadeOriginal = this.quantidadeUtilizacoes;
+        }
+    }
+
+    /** Registra quem acabou de agir sobre este registro. */
+    public void registrarAvaliacao(Usuario avaliador) {
+        this.avaliadoPor = avaliador;
+        this.avaliadoEm = LocalDateTime.now();
+    }
+
+    /**
+     * Devolve o registro ao estado pendente, limpando a decisão anterior.
+     * Usado quando o discente altera uma atividade devolvida.
+     */
+    public void limparAvaliacao() {
+        this.avaliadoPor = null;
+        this.avaliadoEm = null;
+        this.observacaoAvaliador = null;
     }
 }

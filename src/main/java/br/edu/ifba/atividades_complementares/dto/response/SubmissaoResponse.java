@@ -18,6 +18,11 @@ public record SubmissaoResponse(
         int categoriasNoEnvio,
         int totalAtividades,
         String observacao,
+        String preAnalisePorNome,
+        String conferenciaPorNome,
+        String analisadoPorNome,
+        LocalDateTime analisadoEm,
+        LocalDateTime parecerEmitidoEm,
         LocalDateTime enviadaEm
 ) {
     public static SubmissaoResponse de(Submissao s) {
@@ -35,7 +40,51 @@ public record SubmissaoResponse(
                 s.getCategoriasNoEnvio(),
                 s.getTotalAtividades(),
                 s.getObservacao(),
+                s.getPreAnalisePor() != null ? s.getPreAnalisePor().getNome() : null,
+                s.getConferenciaPor() != null ? s.getConferenciaPor().getNome() : null,
+                s.getAnalisadoPor() != null ? s.getAnalisadoPor().getNome() : null,
+                s.getAnalisadoEm(),
+                s.getParecerEmitidoEm(),
                 s.getCriadoEm()
         );
+    }
+
+    public boolean isPreAnalise() {
+        return "PRE_ANALISE".equals(status);
+    }
+
+    public boolean isConferencia() {
+        return "EM_CONFERENCIA".equals(status);
+    }
+
+    /** Etapas de triagem dos comprovantes, atendidas pela tela de triagem. */
+    public boolean isEmTriagem() {
+        return isPreAnalise() || isConferencia();
+    }
+
+    /** A análise de mérito pode receber decisões. */
+    public boolean isAnalisavel() {
+        return "EM_ANALISE".equals(status);
+    }
+
+    public boolean isEncerrada() {
+        return "DEVOLVIDA".equals(status) || "CONCLUIDA".equals(status);
+    }
+
+    public boolean isTemParecer() {
+        return parecerEmitidoEm != null;
+    }
+
+    /** Qual tela atende esta submissão. */
+    public String getDestino() {
+        return isEmTriagem() ? "triagem" : "analise";
+    }
+
+    /** Rótulo do botão na relação de submissões. */
+    public String getAcaoRotulo() {
+        if (isPreAnalise()) return "Pré-analisar";
+        if (isConferencia()) return "Conferir";
+        if (isAnalisavel()) return "Analisar";
+        return "Consultar";
     }
 }

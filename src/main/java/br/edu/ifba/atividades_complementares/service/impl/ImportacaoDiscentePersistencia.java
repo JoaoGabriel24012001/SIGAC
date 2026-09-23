@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -34,7 +35,8 @@ public class ImportacaoDiscentePersistencia {
     public enum Acao { NOVO, ATUALIZADO, IGNORADO }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public Acao salvarOuAtualizar(String matricula, String nome, String email, UUID baremaId) {
+    public Acao salvarOuAtualizar(String matricula, String nome, String email,
+                                  UUID baremaId, LocalDate dataMatricula) {
         Barema barema = (baremaId != null)
                 ? baremaRepository.findById(baremaId).orElse(null)
                 : null;
@@ -62,6 +64,12 @@ public class ImportacaoDiscentePersistencia {
                     alterou = true;
                 }
             }
+            // Mesma lógica para a data: só sobrescreve quando a planilha
+            // informou. Uma exportação sem a coluna não apaga o que já existe.
+            if (dataMatricula != null && !dataMatricula.equals(existente.getDataMatricula())) {
+                existente.setDataMatricula(dataMatricula);
+                alterou = true;
+            }
 
             if (alterou) {
                 discenteRepository.save(existente);
@@ -71,12 +79,13 @@ public class ImportacaoDiscentePersistencia {
         }
 
         // Novo discente: senha fica nula (definida quando ele concluir o cadastro).
-        // O barema pode vir preenchido (casamento da Matriz) ou nulo.
+        // O barema e a data de matrícula podem vir preenchidos ou nulos.
         Discente novo = Discente.builder()
                 .matricula(matricula)
                 .nome(nome)
                 .email(email)
                 .barema(barema)
+                .dataMatricula(dataMatricula)
                 .build();
         discenteRepository.save(novo);
         return Acao.NOVO;

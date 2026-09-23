@@ -9,6 +9,7 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
 import br.edu.ifba.atividades_complementares.service.EnviadorEmail;
+import jakarta.annotation.PostConstruct;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,12 +32,50 @@ public class EnviadorEmailSmtp implements EnviadorEmail {
      * O remetente precisa coincidir com a conta autenticada no SMTP do
      * Google, ou com um alias verificado nela. Endereços divergentes são
      * reescritos silenciosamente pelo Gmail.
+     *
+     * O valor padrão vazio é proposital: sem ele, a ausência da propriedade
+     * derruba a aplicação com um erro de placeholder difícil de interpretar.
+     * A validação abaixo explica o que fazer.
      */
-    @Value("${app.email.remetente}")
+    @Value("${app.email.remetente:}")
     private String remetente;
 
     @Value("${app.email.nome-remetente:IFBA - Atividades Complementares}")
     private String nomeRemetente;
+
+    /**
+     * Confere a configuracao na inicializacao. E melhor falhar aqui, com uma
+     * mensagem clara, do que descobrir o problema no primeiro envio.
+     */
+    @PostConstruct 
+    void validarConfiguracao() {
+        if (remetente == null || remetente.isBlank()) {
+            throw new IllegalStateException("""
+
+                    ------------------------------------------------------------
+                     CONFIGURACAO DE E-MAIL INCOMPLETA
+
+                     A propriedade app.email.remetente nao foi definida, mas o
+                     envio esta habilitado (app.email.habilitado=true).
+
+                     Acrescente ao application.yaml, dentro do bloco app.email:
+
+                         app:
+                           email:
+                             habilitado: true
+                             remetente: ${MAIL_USERNAME}
+
+                     O endereco precisa ser o MESMO autenticado no SMTP, ou um
+                     alias verificado nele: o Gmail reescreve remetentes
+                     divergentes sem avisar.
+
+                     Para desligar o envio e voltar ao modo de registro em log,
+                     defina app.email.habilitado=false.
+                    ------------------------------------------------------------
+                    """);
+        }
+        log.info("Envio de e-mail habilitado. Remetente: {}", remetente);
+    }
 
     @Override
     public void enviar(String destinatario, String assunto, String corpoHtml) {
@@ -48,7 +87,7 @@ public class EnviadorEmailSmtp implements EnviadorEmail {
             ajudante.setFrom(remetente, nomeRemetente);
             ajudante.setTo(destinatario);
             ajudante.setSubject(assunto);
-            ajudante.setText(corpoHtml, true);   // true = conteúdo HTML
+            ajudante.setText(corpoHtml, true);   // true = conteudo HTML
 
             mailSender.send(mensagem);
             log.debug("E-mail enviado para {}", destinatario);

@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.time.LocalDate;
 
 import org.apache.poi.hssf.usermodel.HSSFWorkbook;
 import org.apache.poi.ss.usermodel.Row;
@@ -38,6 +39,8 @@ public class ImportacaoDiscentesServiceImpl implements ImportacaoDiscentesServic
     private static final List<String> COL_EMAIL_ACAD = List.of("email academico", "e-mail academico", "email acadêmico", "e-mail acadêmico");
     private static final List<String> COL_EMAIL_PESS = List.of("email pessoal", "e-mail pessoal");
     private static final List<String> COL_MATRIZ = List.of("matriz");
+    private static final List<String> COL_DATA_MATRICULA = List.of("data de matricula", "data de matrícula", "data matricula", "data matrícula", "data de ingresso", "dt matricula", "dt matrícula");
+
 
     private static final List<String> MARCA_MODELO_1 = List.of("ano/periodo letivo", "ano/período letivo", "ano periodo letivo");
     private static final List<String> MARCA_MODELO_2 = List.of("cpf");
@@ -70,6 +73,7 @@ public class ImportacaoDiscentesServiceImpl implements ImportacaoDiscentesServic
             int idxEmailAcad = mapper.indiceDe(COL_EMAIL_ACAD);
             int idxEmailPess = mapper.indiceDe(COL_EMAIL_PESS);
             int idxMatriz = mapper.indiceDe(COL_MATRIZ);
+            int idxDataMatricula = mapper.indiceDe(COL_DATA_MATRICULA);
 
             // Códigos de importação dos baremas, para casar com a coluna Matriz
             Map<String, UUID> baremasPorCodigo = montarMapaBaremas();
@@ -89,8 +93,8 @@ public class ImportacaoDiscentesServiceImpl implements ImportacaoDiscentesServic
                     continue;
                 }
 
-                processarLinha(row, i + 1, idxMatricula, idxNome, idxEmailAcad, idxEmailPess,
-                        idxMatriz, baremasPorCodigo, matrizes, mapper, resultado);
+                processarLinha(row, i + 1, idxMatricula, idxNome, idxEmailAcad, idxEmailPess, idxMatriz,
+                     idxDataMatricula, baremasPorCodigo, matrizes, mapper, resultado);
             }
 
             // Consolida o diagnóstico das matrizes
@@ -185,7 +189,8 @@ public class ImportacaoDiscentesServiceImpl implements ImportacaoDiscentesServic
     private void processarLinha(Row row, int numeroLinha,
                                 int idxMatricula, int idxNome,
                                 int idxEmailAcad, int idxEmailPess,
-                                int idxMatriz, Map<String, UUID> baremasPorCodigo,
+                                int idxMatriz, int idxDataMatricula,
+                                Map<String, UUID> baremasPorCodigo,
                                 Map<String, MatrizAcumulada> matrizes,
                                 PlanilhaColunaMapper mapper,
                                 ResultadoImportacao resultado) {
@@ -223,8 +228,19 @@ public class ImportacaoDiscentesServiceImpl implements ImportacaoDiscentesServic
             }
         }
 
+        // Data de matrícula: ausente ou ilegível vira nulo, e a importação
+        // segue. Não faz sentido recusar o discente por causa dela.
+        LocalDate dataMatricula = null;
+        if (idxDataMatricula >= 0) {
+            dataMatricula = mapper.lerData(row, idxDataMatricula);
+            if (dataMatricula == null) {
+                resultado.setSemDataMatricula(resultado.getSemDataMatricula() + 1);
+            }
+        }
+
         try {
-            var acao = persistencia.salvarOuAtualizar(matricula, nome, email, baremaId);
+            var acao = persistencia.salvarOuAtualizar(
+                    matricula, nome, email, baremaId, dataMatricula);
             switch (acao) {
                 case NOVO -> resultado.setNovos(resultado.getNovos() + 1);
                 case ATUALIZADO -> resultado.setAtualizados(resultado.getAtualizados() + 1);

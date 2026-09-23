@@ -2,9 +2,12 @@ package br.edu.ifba.atividades_complementares.service.impl;
 
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.ss.usermodel.Row;
 
 import java.text.Normalizer;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +20,19 @@ import java.util.Map;
 public class PlanilhaColunaMapper {
 
     private final Map<String, Integer> indices = new HashMap<>();
+
+    /**
+     * Formatos aceitos quando a data vem como texto. O Excel costuma gravar
+     * datas como número, mas exportações em CSV ou colunas formatadas como
+     * texto chegam assim.
+     */
+    private static final List<DateTimeFormatter> FORMATOS_DATA = List.of(
+            DateTimeFormatter.ofPattern("dd/MM/yyyy"),
+            DateTimeFormatter.ofPattern("d/M/yyyy"),
+            DateTimeFormatter.ofPattern("yyyy-MM-dd"),
+            DateTimeFormatter.ofPattern("dd-MM-yyyy"),
+            DateTimeFormatter.ofPattern("dd.MM.yyyy")
+    );
 
     public PlanilhaColunaMapper(Row headerRow) {
         if (headerRow == null) return;
@@ -98,6 +114,42 @@ public class PlanilhaColunaMapper {
         if (valor == null) return null;
         valor = valor.trim();
         return valor.isEmpty() ? null : valor;
+    }
+
+    /**
+     * Lê uma célula como data.
+     *
+     * O Excel guarda datas como número serial, e é assim que chegam quando a
+     * coluna está formatada como data. Quando a coluna é texto — comum em
+     * exportações —, tenta os formatos mais usados. Devolve nulo quando a
+     * célula está vazia ou o conteúdo não é uma data reconhecível: a
+     * importação segue sem a informação em vez de falhar por causa dela.
+     */
+    public LocalDate lerData(Row row, int idx) {
+        if (row == null || idx < 0) return null;
+        Cell cell = row.getCell(idx);
+        if (cell == null) return null;
+
+        // Caminho normal: célula numérica formatada como data
+        try {
+            if (cell.getCellType() == CellType.NUMERIC && DateUtil.isCellDateFormatted(cell)) {
+                return cell.getLocalDateTimeCellValue().toLocalDate();
+            }
+        } catch (Exception ignorado) {
+            // segue para a leitura como texto
+        }
+
+        String texto = lerString(row, idx);
+        if (texto == null) return null;
+
+        for (DateTimeFormatter formato : FORMATOS_DATA) {
+            try {
+                return LocalDate.parse(texto, formato);
+            } catch (Exception ignorado) {
+                // tenta o próximo formato
+            }
+        }
+        return null;
     }
 
     /**

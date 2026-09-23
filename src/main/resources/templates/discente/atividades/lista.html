@@ -89,6 +89,25 @@
                  border:1px solid #e2e5ea; border-radius:8px; }
         .aviso { background:#fef3c7; border:1px solid #fcd34d; color:#92400e; padding:1rem 1.2rem;
                  border-radius:8px; margin-bottom:1.25rem; font-size:.9rem; }
+        .anexo-linha { display:flex; align-items:center; gap:.45rem; background:#f0f9ff;
+                       border:1px solid #bfdbfe; border-radius:5px; padding:.28rem .6rem;
+                       margin-bottom:.25rem; }
+        .anexo-linha.reprovado { background:#fef2f2; border-color:#fecaca; }
+        .anexo-linha a { color:#1d4ed8; text-decoration:none; font-size:.76rem;
+                         flex:1 1 auto; min-width:0; word-break:break-all; }
+        .anexo-linha a:hover { text-decoration:underline; }
+        .anexo-linha.reprovado a { color:#991b1b; }
+        .anexo-tam { color:#6b7280; font-size:.7rem; white-space:nowrap; }
+        .anexo-status { font-size:.68rem; border-radius:10px; padding:.05rem .45rem; white-space:nowrap; }
+        .anexo-status.APROVADO { background:#dcfce7; color:#166534; }
+        .anexo-status.REJEITADO { background:#fee2e2; color:#991b1b; }
+        .anexo-status.EM_CONFERENCIA { background:#ffedd5; color:#9a3412; }
+
+        .motivo-comprovante { background:#fffbeb; border-left:3px solid #fcd34d;
+                              padding:.5rem .7rem; margin-top:.35rem; font-size:.78rem;
+                              color:#92400e; border-radius:0 4px 4px 0; }
+        .motivo-comprovante.reprovado { background:#fef2f2; border-left-color:#ef4444; color:#991b1b; }
+        .motivo-comprovante strong { display:block; font-size:.74rem; margin-bottom:.15rem; }         
     </style>
 </head>
 <body>
@@ -204,6 +223,16 @@
         </div>
     </div>
 
+    <div class="submissao enviada" th:if="${ultimaSubmissao != null and ultimaSubmissao.temParecer}">
+        <div class="txt">
+            <strong>Parecer disponível</strong>
+            Sua submissão foi analisada pela comissão avaliadora em
+            <span th:text="${#temporals.format(ultimaSubmissao.parecerEmitidoEm, 'dd/MM/yyyy')}">00/00</span>.
+        </div>
+        <a th:href="@{/discente/atividades/parecer}" class="btn btn-primario">Ver parecer</a>
+    </div>
+
+
     <!-- ── Atividades registradas ────────────────────────────── -->
     <div class="secao-titulo">
         <h3>Atividades registradas</h3>
@@ -267,12 +296,29 @@
         </div>
 
         <div class="anexos" th:if="${!#lists.isEmpty(r.comprovantes)}">
-            <a th:each="c : ${r.comprovantes}" class="anexo"
-               th:href="@{/discente/atividades/comprovantes/{id}(id=${c.id})}"
-               target="_blank" th:title="${c.nomeOriginal}">
-                <span th:text="${#strings.abbreviate(c.nomeOriginal, 28)}">arquivo.pdf</span>
-                <span style="color:#6b7280" th:text="'(' + ${c.tamanhoLegivel} + ')'">(1 MB)</span>
-            </a>
+            <div class="anexo-linha" th:each="c : ${r.comprovantes}"
+                 th:classappend="${c.rejeitado} ? 'reprovado'">
+                <a th:href="@{/discente/atividades/comprovantes/{id}(id=${c.id})}"
+                   target="_blank" th:title="${c.nomeOriginal}"
+                   th:text="${#strings.abbreviate(c.nomeOriginal, 34)}">arquivo.pdf</a>
+
+                <span class="anexo-tam" th:text="${c.tamanhoLegivel}">1 MB</span>
+
+                <!-- Situação na triagem: só aparece depois que houve decisão -->
+                <span class="anexo-status" th:classappend="${c.status}"
+                      th:unless="${c.pendente}"
+                      th:text="${c.statusDescricao}">Aprovado</span>
+            </div>
+
+            <!-- Motivo da recusa ou do encaminhamento, quando houver -->
+            <div class="motivo-comprovante" th:each="c : ${r.comprovantes}"
+                 th:if="${c.observacao}"
+                 th:classappend="${c.rejeitado} ? 'reprovado'">
+                <strong th:text="${c.nomeOriginal}">arquivo.pdf</strong>
+                <span th:text="${c.statusDescricao}">Rejeitado</span><span th:if="${c.avaliadoPorNome}">
+                    por <span th:text="${c.avaliadoPorNome}">Conferente</span></span>:
+                <span th:text="${c.observacao}">motivo</span>
+            </div>
         </div>
 
         <div class="obs-avaliador" th:if="${r.observacaoAvaliador}">

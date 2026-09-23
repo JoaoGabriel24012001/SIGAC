@@ -26,6 +26,7 @@ import br.edu.ifba.atividades_complementares.model.Comprovante;
 import br.edu.ifba.atividades_complementares.repository.ComprovanteRepository;
 import br.edu.ifba.atividades_complementares.security.DiscenteDetails;
 import br.edu.ifba.atividades_complementares.service.ArmazenamentoArquivoService;
+import br.edu.ifba.atividades_complementares.service.AvaliacaoService;
 import br.edu.ifba.atividades_complementares.service.RegistroAtividadeService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +40,7 @@ public class RegistroAtividadeController {
     private final RegistroAtividadeService registroService;
     private final ComprovanteRepository comprovanteRepository;
     private final ArmazenamentoArquivoService armazenamento;
+    private final AvaliacaoService avaliacaoService;
 
     // Jackson 3 (tools.jackson) — serializa os tipos para o JavaScript da tela
     private static final JsonMapper JSON_MAPPER = JsonMapper.builder().build();
@@ -60,6 +62,9 @@ public class RegistroAtividadeController {
             // Discente sem barema: a tela mostra o aviso em vez dos painéis
             model.addAttribute("avisoBarema", ex.getMessage());
         }
+        model.addAttribute("ultimaSubmissao",
+        registroService.historicoSubmissoes(discenteId)
+        .stream().findFirst().orElse(null));
         return "discente/atividades/lista";
     }
 
@@ -78,6 +83,8 @@ public class RegistroAtividadeController {
             model.addAttribute("submissao",
                     registroService.submissaoEmAberto(discenteId).orElse(null));
             model.addAttribute("form", new RegistroAtividadeRequest());
+            model.addAttribute("dataMatricula",
+                    details.getDiscente().getDataMatricula());
             return "discente/atividades/nova";
         } catch (NegocioException ex) {
             ra.addFlashAttribute("erro", ex.getMessage());
@@ -240,6 +247,22 @@ public class RegistroAtividadeController {
                         "inline; filename=\"" + comprovante.getNomeOriginal().replace("\"", "") + "\"")
                 .body(recurso);
     }
+
+     @GetMapping("/parecer")
+    public String parecer(@AuthenticationPrincipal DiscenteDetails details,
+                          Model model, RedirectAttributes ra) {
+        UUID discenteId = details.getDiscente().getId();
+        var ultima = registroService.historicoSubmissoes(discenteId)
+                .stream().findFirst().orElse(null);
+
+        if (ultima == null || !ultima.isTemParecer()) {
+            ra.addFlashAttribute("erro", "Você ainda não possui parecer emitido.");
+            return "redirect:/discente/atividades";
+        }
+        model.addAttribute("parecer", avaliacaoService.gerarParecer(ultima.id()));
+        return "usuario/submissoes/parecer";
+    }
+
 
     // ────────────────────────────────────────────────────────────────────────
 

@@ -114,6 +114,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/css/**", "/js/**", "/images/**", "/recuperar-senha", "/redefinir-senha").permitAll()
                 .requestMatchers("/", "/error", "/erro/**").permitAll()
+                .requestMatchers("/verificar-parecer", "/verificar-parecer/**").permitAll()
                 .anyRequest().authenticated()
             );
 
