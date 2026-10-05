@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import br.edu.ifba.atividades_complementares.model.enums.AcaoComprovante;
+import br.edu.ifba.atividades_complementares.model.enums.PerfilUsuario;
 import br.edu.ifba.atividades_complementares.security.UsuarioDetails;
 import br.edu.ifba.atividades_complementares.service.ConferenciaService;
 import lombok.RequiredArgsConstructor;
@@ -34,9 +35,21 @@ public class ConferenciaController {
     private final ConferenciaService conferenciaService;
 
     @GetMapping
-    public String detalhar(@PathVariable UUID id, Model model, RedirectAttributes ra) {
+    public String detalhar(@AuthenticationPrincipal UsuarioDetails details,
+                           @PathVariable UUID id, Model model, RedirectAttributes ra) {
         try {
-            model.addAttribute("triagem", conferenciaService.detalhar(id));
+            var triagem = conferenciaService.detalhar(id);
+
+            // A pré-análise é do avaliador; a conferência, do conferente.
+            boolean conferente =
+                    details.getUsuario().getPerfil() == PerfilUsuario.CONFERENTE;
+            if (conferente && !triagem.isConferencia()) {
+                ra.addFlashAttribute("erro",
+                        "Esta submissão ainda não chegou à etapa de conferência.");
+                return "redirect:/usuario/submissoes";
+            }
+
+            model.addAttribute("triagem", triagem);
             return "usuario/submissoes/triagem";
         } catch (Exception ex) {
             ra.addFlashAttribute("erro", ex.getMessage());

@@ -7,11 +7,14 @@ import java.util.UUID;
 
 import br.edu.ifba.atividades_complementares.model.RegistroAtividade;
 import br.edu.ifba.atividades_complementares.model.TipoAtividade;
+import br.edu.ifba.atividades_complementares.model.enums.StatusComprovante;
 
 /**
- * Um registro visto pelo avaliador, com o necessário para decidir:
- * descrição, período, valor, comprovantes, quem tomou a última decisão e,
- * quando houver, o que o discente havia cadastrado antes da correção.
+ * Um registro visto pelo avaliador na análise de mérito.
+ *
+ * Os comprovantes REJEITADOS na conferência não são listados: já foram
+ * descartados como prova, e exibi-los levaria o avaliador a considerar um
+ * documento que a etapa anterior recusou.
  */
 public record RegistroAnaliseResponse(
         UUID id,
@@ -37,12 +40,23 @@ public record RegistroAnaliseResponse(
         Integer quantidadeOriginal,
         String corrigidoPorNome,
         LocalDateTime corrigidoEm,
+        int comprovantesRejeitados,
         List<ComprovanteResponse> comprovantes
 ) {
     public static RegistroAnaliseResponse de(RegistroAtividade r) {
         TipoAtividade t = r.getTipoAtividade();
         boolean viaSub = t.getSubcategoria() != null;
         TipoAtividade original = r.getTipoAtividadeOriginal();
+
+        // Só entram os comprovantes que sobreviveram à triagem
+        List<ComprovanteResponse> validos = r.getComprovantes().stream()
+                .filter(c -> c.getStatus() != StatusComprovante.REJEITADO)
+                .map(ComprovanteResponse::de)
+                .toList();
+
+        int rejeitados = (int) r.getComprovantes().stream()
+                .filter(c -> c.getStatus() == StatusComprovante.REJEITADO)
+                .count();
 
         return new RegistroAnaliseResponse(
                 r.getId(),
@@ -70,7 +84,8 @@ public record RegistroAnaliseResponse(
                 r.getQuantidadeOriginal(),
                 r.getCorrigidoPor() != null ? r.getCorrigidoPor().getNome() : null,
                 r.getCorrigidoEm(),
-                r.getComprovantes().stream().map(ComprovanteResponse::de).toList()
+                rejeitados,
+                validos
         );
     }
 
@@ -91,6 +106,19 @@ public record RegistroAnaliseResponse(
     /** Há autoria registrada a exibir. */
     public boolean isTemAutoria() {
         return avaliadoPorNome != null;
+    }
+
+    /**
+     * A atividade perdeu comprovantes na conferência. Vale sinalizar: o
+     * avaliador precisa saber que o conjunto de provas está reduzido.
+     */
+    public boolean isTeveComprovanteRejeitado() {
+        return comprovantesRejeitados > 0;
+    }
+
+    /** Nenhum comprovante sobrou — a atividade está sem prova. */
+    public boolean isSemComprovacao() {
+        return comprovantes.isEmpty();
     }
 
     /**

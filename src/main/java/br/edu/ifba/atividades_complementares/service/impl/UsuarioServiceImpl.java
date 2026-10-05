@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.edu.ifba.atividades_complementares.dto.request.UsuarioCadastroRequest;
+import br.edu.ifba.atividades_complementares.dto.request.UsuarioEdicaoRequest;
+import br.edu.ifba.atividades_complementares.dto.response.UsuarioListaResponse;
 import br.edu.ifba.atividades_complementares.dto.response.UsuarioResponse;
 import br.edu.ifba.atividades_complementares.exception.AcessoNegadoException;
 import br.edu.ifba.atividades_complementares.exception.NegocioException;
@@ -90,5 +92,73 @@ public class UsuarioServiceImpl implements UsuarioService {
                 .build();
 
         return UsuarioResponse.de(usuarioRepository.save(usuario));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UsuarioListaResponse> listar(String termo, PerfilUsuario perfil) {
+        String t = (termo == null) ? "" : termo.trim();
+        return usuarioRepository.buscarPorTermoEPerfil(t, perfil)
+                .stream()
+                .map(UsuarioListaResponse::de)
+                .toList();
+    }
+
+    /**
+     * Altera o cadastro, respeitando a mesma hierarquia do cadastramento.
+     *
+     * Três travas, todas com o mesmo propósito de evitar que alguém saia da
+     * própria alçada ou se tranque para fora do sistema.
+     */
+    @Override
+    @Transactional
+    public UsuarioResponse atualizar(UUID id, UsuarioEdicaoRequest request, Usuario solicitante) {
+        Usuario alvo = usuarioRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário", id.toString()));
+
+        PerfilUsuario perfilSolicitante = solicitante.getPerfil();
+        boolean editandoSiMesmo = solicitante.getId().equals(alvo.getId());
+
+        // 1. Coordenador não mexe em Super Administrador
+        if (perfilSolicitante == PerfilUsuario.COORDENADOR
+                && alvo.getPerfil() == PerfilUsuario.SUPER_ADMIN) {
+            throw new AcessoNegadoException(
+                    "Coordenador não pode alterar o cadastro de um Super Admin.");
+        }
+
+        // 2. Coordenador não cria Super Administrador por promoção
+        if (perfilSolicitante == PerfilUsuario.COORDENADOR
+                && request.getPerfil() == PerfilUsuario.SUPER_ADMIN) {
+            throw new AcessoNegadoException(
+                    "Coordenador não pode atribuir o perfil de Super Admin.");
+        }
+
+        // 3. Ninguém muda o próprio perfil — seria o caminho mais fácil para
+        //    perder o acesso às telas que se está usando
+        if (editandoSiMesmo && request.getPerfil() != alvo.getPerfil()) {
+            throw new NegocioException(
+                    "Você não pode alterar o seu próprio perfil. "
+                    + "Peça a outro administrador.");
+        }
+
+        // Unicidade: só reclama quando o valor pertence a OUTRO usuário
+        usuarioRepository.findByEmail(request.getEmail()).ifPresent(outro -> {
+            if (!outro.getId().equals(alvo.getId())) {
+                throw new NegocioException("Já existe um cadastro com este e-mail.");
+            }
+        });
+        usuarioRepository.findBySiape(request.getSiape()).ifPresent(outro -> {
+            if (!outro.getId().equals(alvo.getId())) {
+                throw new NegocioException("Já existe um cadastro com este SIAPE.");
+            }
+        });
+
+        alvo.setNome(request.getNome().trim());
+        alvo.setEmail(request.getEmail().trim().toLowerCase());
+        alvo.setSiape(request.getSiape().trim());
+        alvo.setTelefone(request.getTelefone());
+        alvo.setPerfil(request.getPerfil());
+
+        return UsuarioResponse.de(usuarioRepository.save(alvo));
     }
 }

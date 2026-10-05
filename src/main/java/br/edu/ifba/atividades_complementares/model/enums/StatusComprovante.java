@@ -4,14 +4,18 @@ package br.edu.ifba.atividades_complementares.model.enums;
  * Situação de um comprovante nas etapas de triagem.
  *
  *   PENDENTE        aguarda a pré-análise
- *   APROVADO        aceito na pré-análise, ou aprovado na conferência
+ *   CONFERIDO       aceito na pré-análise, ou aprovado na conferência
  *   EM_CONFERENCIA  encaminhado pelo avaliador para o conferente decidir
  *   REJEITADO       recusado na conferência
+ *
+ * O termo é CONFERIDO, e não aprovado, para não se confundir com a situação
+ * da ATIVIDADE, que é aprovada na análise de mérito. São decisões distintas:
+ * um comprovante conferido apenas atesta que o documento serve como prova.
  */
 public enum StatusComprovante {
 
-    PENDENTE("Aguardando pré-análise"),
-    APROVADO("Aprovado"),
+    PENDENTE("Aguardando conferência"),
+    CONFERIDO("Conferido"),
     EM_CONFERENCIA("Em conferência"),
     REJEITADO("Rejeitado");
 

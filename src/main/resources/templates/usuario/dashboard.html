@@ -15,7 +15,10 @@
         <div class="navbar-usuario">
             <span th:text="${usuario.nome}">Usuário</span>
             <span class="badge" th:text="${perfil}">PERFIL</span>
-            <a th:href="@{/usuario/logout}" class="btn btn-secundario btn-sm">Sair</a>
+            <form th:action="@{/usuario/logout}" method="post" style="display:inline">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button type="submit" class="btn btn-secundario btn-sm">Sair</button>
+            </form>
         </div>
     </nav>
 </header>
@@ -35,6 +38,12 @@
             <h3>Cadastrar usuário</h3>
             <p>Cadastrar novos usuários institucionais conforme seu perfil.</p>
             <a th:href="@{/usuario/cadastro}" class="btn btn-primario">Cadastrar</a>
+        </div>
+
+        <div class="card" sec:authorize="hasAnyRole('SUPER_ADMIN', 'COORDENADOR')">
+            <h3>Usuários institucionais</h3>
+            <p>Consulte e altere os cadastros da equipe.</p>
+            <a th:href="@{/usuario/usuarios}" class="btn btn-primario">Acessar</a>
         </div>
 
         <div class="card" sec:authorize="hasAnyRole('COORDENADOR', 'AVALIADOR', 'CONFERENTE')">

@@ -3,17 +3,17 @@ package br.edu.ifba.atividades_complementares.dto.response;
 import java.util.List;
 
 /**
- * Submissão em triagem, com seus comprovantes agrupados por atividade.
+ * Submissão em triagem, com seus comprovantes.
  *
  * Serve às duas etapas: na pré-análise mostra todos os comprovantes; na
- * conferência, apenas os encaminhados.
+ * conferência, apenas os encaminhados e os já decididos nela.
  */
 public record TriagemResponse(
         SubmissaoResponse submissao,
         String etapa,
         List<ComprovanteTriagemResponse> comprovantes,
         int totalPendentes,
-        int totalAprovados,
+        int totalConferidos,
         int totalEmConferencia,
         int totalRejeitados,
         List<String> pendenciasBarema,
@@ -36,8 +36,8 @@ public record TriagemResponse(
 
     public int getTotalDecididos() {
         return isPreAnalise()
-                ? totalAprovados + totalEmConferencia
-                : totalAprovados + totalRejeitados;
+                ? totalConferidos + totalEmConferencia
+                : totalConferidos + totalRejeitados;
     }
 
     /** Na pré-análise, nada pode ficar pendente. */
@@ -59,9 +59,7 @@ public record TriagemResponse(
         return pendenciasBarema.isEmpty();
     }
 
-    /**
-     * Desfecho que a conclusão terá, para o usuário saber antes de agir.
-     */
+    /** Desfecho que a conclusão terá, para o usuário saber antes de agir. */
     public String getDesfechoPrevisto() {
         if (isPreAnalise()) {
             if (totalPendentes > 0) return "INDEFINIDO";

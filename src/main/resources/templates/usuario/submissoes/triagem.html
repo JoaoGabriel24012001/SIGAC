@@ -19,9 +19,10 @@
         .barra { flex:1 1 160px; height:8px; background:#dbeafe; border-radius:4px; overflow:hidden; min-width:120px; }
         .barra span { display:block; height:100%; background:#1a3a6b; }
 
-        .etapa-info { padding:.85rem 1.1rem; border-radius:8px; font-size:.88rem; margin-bottom:1.25rem; }
+        .etapa-info { padding:.85rem 1.1rem; border-radius:8px; font-size:.88rem; margin-bottom:1rem; }
         .etapa-info.pre { background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; }
         .etapa-info.conf { background:#fffbeb; border:1px solid #fcd34d; color:#92400e; }
+        .etapa-info.reaproveitado { background:#f0fdf4; border:1px solid #86efac; color:#166534; }
 
         .barema-situacao { border-radius:8px; padding:.9rem 1.15rem; margin-bottom:1.25rem; font-size:.86rem; }
         .barema-situacao.ok { background:#f0fdf4; border:1px solid #86efac; color:#166534; }
@@ -38,11 +39,26 @@
         .desfecho.DEVOLVIDA { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; }
         .desfecho.INDEFINIDO { background:#f3f4f6; border:1px solid #d1d5db; color:#4b5563; }
 
+        /* ── Filtros ───────────────────────────────────────────── */
+        .filtros { display:flex; gap:.7rem; align-items:flex-end; flex-wrap:wrap; margin-bottom:.9rem;
+                   background:#f9fafb; border:1px solid #e5e7eb; border-radius:6px; padding:.7rem .85rem; }
+        .filtro-campo { display:flex; flex-direction:column; gap:.2rem; flex:1; min-width:170px; }
+        .filtro-campo label { font-size:.72rem; font-weight:500; color:#6b7280; }
+        .filtro-campo select, .filtro-campo input { padding:.42rem .55rem; border:1px solid #d1d5db;
+                   border-radius:5px; font-size:.82rem; background:#fff; }
+        .filtro-campo select:focus, .filtro-campo input:focus { outline:none; border-color:#1a3a6b;
+                   box-shadow:0 0 0 2px rgba(26,58,107,.12); }
+        .btn-limpar { background:#fff; border:1px solid #d1d5db; color:#6b7280; border-radius:5px;
+                      padding:.42rem .8rem; font-size:.8rem; cursor:pointer; height:31px; }
+        .btn-limpar:hover { background:#f3f4f6; color:#374151; }
+        .filtro-info { font-size:.78rem; color:#6b7280; margin:-.3rem 0 .8rem; }
+        .filtro-info strong { color:#1a3a6b; }
+
         .comprovante { background:#fff; border:1px solid #e2e5ea; border-radius:8px;
                        padding:1rem 1.15rem; margin-bottom:.85rem; }
         .comprovante.PENDENTE { border-left:4px solid #f59e0b; }
-        .comprovante.APROVADO { border-left:4px solid #16a34a; }
-        .comprovante.EM_CONFERENCIA { border-left:4px solid #d97706; }
+        .comprovante.CONFERIDO { border-left:4px solid #16a34a; }
+        .comprovante.EM_CONFERENCIA { border-left:4px solid #7c3aed; }
         .comprovante.REJEITADO { border-left:4px solid #dc2626; }
 
         .comp-topo { display:flex; justify-content:space-between; align-items:flex-start;
@@ -59,8 +75,8 @@
         .badge-status { padding:.2rem .6rem; border-radius:12px; font-size:.72rem;
                         font-weight:500; white-space:nowrap; }
         .badge-status.PENDENTE { background:#fef3c7; color:#92400e; }
-        .badge-status.APROVADO { background:#dcfce7; color:#166534; }
-        .badge-status.EM_CONFERENCIA { background:#ffedd5; color:#9a3412; }
+        .badge-status.CONFERIDO { background:#dcfce7; color:#166534; }
+        .badge-status.EM_CONFERENCIA { background:#ede9fe; color:#5b21b6; }
         .badge-status.REJEITADO { background:#fee2e2; color:#991b1b; }
 
         .obs { background:#f9fafb; border-left:3px solid #9ca3af; padding:.55rem .75rem;
@@ -74,10 +90,10 @@
         .btn-abrir { background:#f0f9ff; border:1px solid #bfdbfe; color:#1d4ed8;
                      text-decoration:none; display:inline-block; }
         .btn-abrir:hover { background:#e0f2fe; }
-        .btn-aprovar { background:#16a34a; color:#fff; }
-        .btn-aprovar:hover { background:#15803d; }
-        .btn-conferencia { background:#fff; color:#92400e; border:1px solid #fcd34d; }
-        .btn-conferencia:hover { background:#fffbeb; }
+        .btn-conferir { background:#16a34a; color:#fff; }
+        .btn-conferir:hover { background:#15803d; }
+        .btn-conferencia { background:#fff; color:#5b21b6; border:1px solid #c4b5fd; }
+        .btn-conferencia:hover { background:#f5f3ff; }
         .btn-rejeitar { background:#fff; color:#b91c1c; border:1px solid #fecaca; }
         .btn-rejeitar:hover { background:#fef2f2; }
         .btn-remover { background:transparent; border:none; color:#b91c1c; font-size:.76rem;
@@ -121,7 +137,10 @@
               th:text="${triagem.preAnalise} ? 'IFBA — Pré-análise' : 'IFBA — Conferência'">IFBA</span>
         <div class="navbar-usuario">
             <a th:href="@{/usuario/submissoes}" class="btn btn-secundario btn-sm">Voltar às submissões</a>
-            <a th:href="@{/usuario/logout}" class="btn btn-secundario btn-sm">Sair</a>
+            <form th:action="@{/usuario/logout}" method="post" style="display:inline">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button type="submit" class="btn btn-secundario btn-sm">Sair</button>
+            </form>
         </div>
     </nav>
 </header>
@@ -146,26 +165,31 @@
         <div class="item"><strong th:text="${triagem.totalDecididos}">0</strong>de
             <span th:text="${triagem.total}">0</span> avaliados</div>
         <div class="barra"><span th:style="'width:' + ${triagem.percentual} + '%'"></span></div>
-        <div class="item"><strong th:text="${triagem.totalAprovados}">0</strong>aprovados</div>
+        <div class="item"><strong th:text="${triagem.totalConferidos}">0</strong>conferidos</div>
         <div class="item" th:if="${triagem.preAnalise}">
             <strong th:text="${triagem.totalEmConferencia}">0</strong>para conferência</div>
         <div class="item" th:if="${triagem.conferencia}">
             <strong th:text="${triagem.totalRejeitados}">0</strong>rejeitados</div>
     </div>
 
-    <!-- ══ Orientação da etapa ═════════════════════════════════ -->
     <div class="etapa-info pre" th:if="${triagem.preAnalise}">
-        Confira cada comprovante anexado. Aprove os que estiverem em ordem e
-        encaminhe para conferência aqueles que exigirem uma segunda opinião.
+        Confira cada comprovante anexado. Marque como conferido os que estiverem em
+        ordem e encaminhe para conferência aqueles que exigirem uma segunda opinião.
         A submissão só avança quando todos tiverem decisão.
     </div>
     <div class="etapa-info conf" th:if="${triagem.conferencia}">
-        Estes comprovantes foram encaminhados pela pré-análise. Aprove os válidos
-        e rejeite os que não servirem como prova. Se as rejeições fizerem a
+        Estes comprovantes foram encaminhados pela pré-análise. Marque como conferidos
+        os válidos e rejeite os que não servirem como prova. Se as rejeições fizerem a
         submissão deixar de cumprir o barema, ela volta ao discente.
     </div>
 
-    <!-- ══ Situação do barema ══════════════════════════════════ -->
+    <div class="etapa-info reaproveitado"
+         th:if="${triagem.preAnalise and triagem.totalConferidos > 0}">
+        <strong th:text="${triagem.totalConferidos}">0</strong> comprovante(s) já foram
+        conferidos em uma rodada anterior e aparecem assim na lista. Basta avaliar os
+        pendentes — ainda assim, você pode rever qualquer decisão anterior.
+    </div>
+
     <div class="barema-situacao" th:classappend="${triagem.baremaAtendido} ? 'ok' : 'falta'"
          th:if="${triagem.conferencia}">
         <div class="bs-numeros">
@@ -182,7 +206,6 @@
         </div>
     </div>
 
-    <!-- ══ Conclusão da etapa ══════════════════════════════════ -->
     <div class="acoes-topo">
         <div class="desfecho" th:classappend="${triagem.desfechoPrevisto}">
             <span th:if="${triagem.desfechoPrevisto == 'INDEFINIDO'}">
@@ -219,14 +242,41 @@
         </form>
     </div>
 
+    <!-- ══ Filtros ═════════════════════════════════════════════ -->
+    <div class="filtros" th:if="${!#lists.isEmpty(triagem.comprovantes)}">
+        <div class="filtro-campo">
+            <label for="f-busca">Buscar</label>
+            <input type="text" id="f-busca" placeholder="Arquivo, tipo ou descrição..." autocomplete="off">
+        </div>
+        <div class="filtro-campo">
+            <label for="f-categoria">Categoria</label>
+            <select id="f-categoria"><option value="">Todas as categorias</option></select>
+        </div>
+        <div class="filtro-campo">
+            <label for="f-status">Situação do comprovante</label>
+            <select id="f-status">
+                <option value="">Todas</option>
+                <option value="PENDENTE">Aguardando conferência</option>
+                <option value="CONFERIDO">Conferido</option>
+                <option value="EM_CONFERENCIA">Em conferência</option>
+                <option value="REJEITADO">Rejeitado</option>
+            </select>
+        </div>
+        <button type="button" class="btn-limpar" id="limpar">Limpar</button>
+    </div>
+    <div class="filtro-info" id="info" th:if="${!#lists.isEmpty(triagem.comprovantes)}"></div>
+
     <div th:if="${#lists.isEmpty(triagem.comprovantes)}" class="vazio">
         <p>Nenhum comprovante nesta etapa.</p>
     </div>
 
     <!-- ══ Comprovantes ════════════════════════════════════════
-         Tudo que usa a variável c fica DENTRO deste laço.
+         Tudo que usa c fica DENTRO deste laço.
          ═══════════════════════════════════════════════════════ -->
-    <div th:each="c : ${triagem.comprovantes}" class="comprovante" th:classappend="${c.status}">
+    <div th:each="c : ${triagem.comprovantes}" class="comprovante" th:classappend="${c.status}"
+         th:attr="data-categoria=${c.categoriaNome}, data-status=${c.status},
+                  data-texto=${#strings.toLowerCase(c.nomeOriginal + ' ' + c.tipoDescricao
+                               + ' ' + c.descricaoAtividade)}">
 
         <div class="comp-topo">
             <div class="comp-corpo">
@@ -262,14 +312,14 @@
             <a class="btn-acao btn-abrir" target="_blank"
                th:href="@{/usuario/submissoes/comprovantes/{cid}(cid=${c.id})}">Abrir arquivo</a>
 
-            <!-- Pré-análise: aprovar ou encaminhar -->
+            <!-- Pré-análise: conferir ou encaminhar -->
             <span th:if="${triagem.preAnalise}" sec:authorize="hasRole('AVALIADOR')">
                 <form style="display:inline"
                       th:action="@{/usuario/submissoes/{id}/triagem/comprovantes/{cid}(id=${triagem.submissao.id},cid=${c.id})}"
                       method="post">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                    <input type="hidden" name="acao" value="APROVAR">
-                    <button type="submit" class="btn-acao btn-aprovar">Aprovar</button>
+                    <input type="hidden" name="acao" value="CONFERIR">
+                    <button type="submit" class="btn-acao btn-conferir">Conferir</button>
                 </form>
 
                 <button type="button" class="btn-acao btn-conferencia btn-motivo"
@@ -278,14 +328,14 @@
                         data-acao="ENVIAR_CONFERENCIA">Enviar para conferência</button>
             </span>
 
-            <!-- Conferência: aprovar ou rejeitar -->
+            <!-- Conferência: conferir ou rejeitar -->
             <span th:if="${triagem.conferencia}" sec:authorize="hasRole('CONFERENTE')">
                 <form style="display:inline"
                       th:action="@{/usuario/submissoes/{id}/triagem/comprovantes/{cid}(id=${triagem.submissao.id},cid=${c.id})}"
                       method="post">
                     <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                    <input type="hidden" name="acao" value="APROVAR">
-                    <button type="submit" class="btn-acao btn-aprovar">Aprovar</button>
+                    <input type="hidden" name="acao" value="CONFERIR">
+                    <button type="submit" class="btn-acao btn-conferir">Conferir</button>
                 </form>
 
                 <button type="button" class="btn-acao btn-rejeitar btn-motivo"
@@ -307,13 +357,16 @@
     </div>
     <!-- ══ Fim do laço dos comprovantes ════════════════════════ -->
 
+    <div class="vazio" id="sem-resultado" style="display:none;">
+        <p>Nenhum comprovante corresponde ao filtro.</p>
+    </div>
+
 </main>
 
 <!-- ══ Modal: motivo do encaminhamento ou da rejeição ══════════ -->
 <div class="modal-fundo hidden" id="modal-motivo" role="dialog" aria-modal="true">
   <div class="modal">
-    <form th:action="@{/usuario/submissoes/{id}/triagem/comprovantes/__PLACEHOLDER__(id=${triagem.submissao.id})}"
-          method="post" id="form-motivo">
+    <form method="post" id="form-motivo">
       <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
       <input type="hidden" name="acao" id="mot-acao">
 
@@ -326,7 +379,7 @@
         <div class="modal-alvo">Comprovante: <strong id="mot-nome"></strong></div>
         <div class="modal-campo">
           <label for="mot-observacao">Motivo</label>
-          <textarea id="mot-observacao" name="observacao" maxlength="500" required
+          <textarea id="mot-observacao" name="observacao" maxlength="500"
                     placeholder="Explique o que motivou esta decisão."></textarea>
           <span class="ajuda" id="mot-ajuda">Obrigatório. Fica registrado no comprovante.</span>
         </div>
@@ -347,8 +400,10 @@
 <script th:inline="javascript">
 /*<![CDATA[*/
 const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s)
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
-// O action do formulário é montado com o id do comprovante escolhido
+// O action do formulário do modal é montado com o id do comprovante escolhido
 const ACTION_BASE = /*[[@{/usuario/submissoes/{id}/triagem/comprovantes(id=${triagem.submissao.id})}]]*/ '';
 
 function abrir(id) { const m = $('#' + id); if (m) m.classList.remove('hidden'); }
@@ -364,6 +419,46 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') document.querySelectorAll('.modal-fundo').forEach(m => m.classList.add('hidden'));
 });
 
+// ── Filtros ─────────────────────────────────────────────────────────────
+(function filtros() {
+  const busca = $('#f-busca'), cat = $('#f-categoria'), status = $('#f-status');
+  const info = $('#info'), vazio = $('#sem-resultado');
+  if (!busca) return;
+
+  const cartoes = Array.from(document.querySelectorAll('.comprovante'));
+
+  // Categorias presentes, na ordem em que aparecem
+  const categorias = [];
+  cartoes.forEach(c => {
+    const v = c.dataset.categoria;
+    if (v && !categorias.includes(v)) categorias.push(v);
+  });
+  cat.innerHTML = '<option value="">Todas as categorias</option>'
+    + categorias.map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('');
+
+  function aplicar() {
+    const t = busca.value.trim().toLowerCase();
+    let visiveis = 0;
+    cartoes.forEach(c => {
+      const ok = (!t || (c.dataset.texto || '').includes(t))
+              && (!cat.value || c.dataset.categoria === cat.value)
+              && (!status.value || c.dataset.status === status.value);
+      c.style.display = ok ? '' : 'none';
+      if (ok) visiveis++;
+    });
+    vazio.style.display = visiveis === 0 ? '' : 'none';
+    info.innerHTML = '<strong>' + visiveis + '</strong> de <strong>' + cartoes.length
+      + '</strong> comprovante(s) exibido(s)';
+  }
+
+  [busca, cat, status].forEach(el => el.addEventListener('input', aplicar));
+  $('#limpar').addEventListener('click', () => {
+    busca.value = ''; cat.value = ''; status.value = ''; aplicar();
+  });
+  aplicar();
+})();
+
+// ── Motivo do encaminhamento ou da rejeição ─────────────────────────────
 document.querySelectorAll('.btn-motivo').forEach(botao => {
   botao.addEventListener('click', () => {
     const acao = botao.dataset.acao;
@@ -375,9 +470,15 @@ document.querySelectorAll('.btn-motivo').forEach(botao => {
     const rejeitar = acao === 'REJEITAR';
     $('#mot-titulo').textContent = rejeitar ? 'Rejeitar comprovante' : 'Enviar para conferência';
     $('#mot-confirmar').textContent = rejeitar ? 'Rejeitar' : 'Encaminhar';
+
+    // Só a rejeição exige motivo; encaminhar aceita seguir sem texto
+    $('#mot-observacao').required = rejeitar;
+    $('#mot-observacao').placeholder = rejeitar
+      ? 'Explique por que este comprovante não serve como prova.'
+      : 'Opcional: o que o conferente deve observar neste documento.';
     $('#mot-ajuda').textContent = rejeitar
       ? 'Obrigatório. O discente verá este texto se a submissão for devolvida.'
-      : 'Obrigatório. O conferente verá este texto ao decidir.';
+      : 'Opcional. Se preenchido, o conferente verá ao decidir.';
 
     abrir('modal-motivo');
     $('#mot-observacao').focus();

@@ -22,6 +22,7 @@ public record ComprovanteTriagemResponse(
         String avaliadoPorNome,
         String tipoDescricao,
         String breadcrumb,
+        UUID categoriaId,
         String categoriaNome,
         String descricaoAtividade,
         LocalDate dataInicio,
@@ -44,6 +45,8 @@ public record ComprovanteTriagemResponse(
                 c.getAvaliadoPor() != null ? c.getAvaliadoPor().getNome() : null,
                 t.getDescricao(),
                 t.getBreadcrumb(),
+                viaSub ? t.getSubcategoria().getCategoria().getId()
+                       : (t.getCategoria() != null ? t.getCategoria().getId() : null),
                 viaSub ? t.getSubcategoria().getCategoria().getNome()
                        : (t.getCategoria() != null ? t.getCategoria().getNome() : null),
                 r.getDescricao(),
@@ -61,8 +64,8 @@ public record ComprovanteTriagemResponse(
         return "PENDENTE".equals(status);
     }
 
-    public boolean isAprovado() {
-        return "APROVADO".equals(status);
+    public boolean isConferido() {
+        return "CONFERIDO".equals(status);
     }
 
     public boolean isEmConferencia() {

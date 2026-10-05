@@ -246,6 +246,16 @@ public class RegistroAtividadeServiceImpl implements RegistroAtividadeService {
                     "Você já possui uma submissão aguardando análise da coordenação.");
         }
 
+        // Percurso encerrado: o parecer já foi emitido e não se envia outro
+        // conjunto. Correções só acontecem por devolução.
+        submissaoRepository.buscarPorStatus(discenteId, StatusSubmissao.CONCLUIDA)
+                .ifPresent(concluida -> {
+                    throw new NegocioException(
+                            "Suas atividades complementares já foram concluídas e o "
+                            + "parecer foi emitido. Não é possível enviar uma nova "
+                            + "submissão.");
+                });
+
         ProgressoBarema progresso = obterProgresso(discenteId);
         if (!progresso.isRequisitosAtendidos()) {
             throw new NegocioException(

@@ -26,7 +26,10 @@
         <span class="navbar-marca">IFBA — Subcategorias</span>
         <div class="navbar-usuario">
             <a th:href="@{/usuario/baremas}" class="btn btn-secundario btn-sm">Voltar para Baremas</a>
-            <a th:href="@{/usuario/logout}" class="btn btn-secundario btn-sm">Sair</a>
+            <form th:action="@{/usuario/logout}" method="post" style="display:inline">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button type="submit" class="btn btn-secundario btn-sm">Sair</button>
+            </form>
         </div>
     </nav>
 </header>

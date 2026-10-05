@@ -40,6 +40,12 @@
         .submissao.pronto .txt strong { color:#166534; }
         .submissao.enviada .txt strong { color:#1e40af; }
         .submissao ul { margin:.35rem 0 0; padding-left:1.1rem; color:#92400e; font-size:.82rem; }
+        .submissao.concluida { background:#f0fdf4; border:1px solid #16a34a; }
+        .submissao.concluida .txt strong { color:#166534; }
+        .submissao.devolvida { background:#fef2f2; border:1px solid #fecaca; }
+        .submissao.devolvida .txt strong { color:#991b1b; }
+        .submissao.devolvida ul { margin:.35rem 0 0; padding-left:1.1rem;
+                                  color:#991b1b; font-size:.82rem; }
         .btn-desabilitado { background:#e5e7eb; color:#9ca3af; cursor:not-allowed; border:none;
                             padding:.6rem 1.1rem; border-radius:6px; font-size:.9rem; }
 
@@ -136,7 +142,9 @@
             <p>Acompanhe seu progresso e envie para análise ao cumprir os requisitos do barema.</p>
         </div>
         <a th:href="@{/discente/atividades/nova}" class="btn btn-primario"
-           th:if="${avisoBarema == null and submissao == null}">Registrar atividade</a>
+           th:if="${avisoBarema == null and submissao == null
+                    and (ultimaSubmissao == null or ultimaSubmissao.status != 'CONCLUIDA')}"
+           >Registrar atividade</a>
     </div>
 
     <div th:if="${avisoBarema}" class="aviso" th:text="${avisoBarema}"></div>
@@ -187,34 +195,72 @@
 
     <!-- ── Submissão ─────────────────────────────────────────── -->
     <div th:if="${progresso}">
+
+        <!-- 1. Em andamento: nada a fazer além de aguardar -->
         <div th:if="${submissao}" class="submissao enviada">
             <div class="txt">
-                <strong>Submissão enviada para análise</strong>
+                <strong>Submissão em andamento</strong>
                 Enviada em
-                <span th:text="${#temporals.format(submissao.enviadaEm, 'dd/MM/yyyy HH:mm')}">00/00/0000</span>
-                · <span th:text="${submissao.totalAtividades}">0</span> atividade(s)
-                · <span th:text="${submissao.horasNoEnvio}">0</span>h
-                · situação: <span th:text="${submissao.statusDescricao}">Enviada</span>.
-                Enquanto estiver em análise, suas atividades ficam bloqueadas para alteração.
+                <span th:text="${#temporals.format(submissao.enviadaEm, 'dd/MM/yyyy HH:mm')}">00/00</span>
+                · situação: <span th:text="${submissao.statusDescricao}">Em pré-análise</span>.
+                Enquanto estiver em avaliação, suas atividades ficam bloqueadas
+                para alteração.
             </div>
         </div>
 
-        <div th:if="${submissao == null and progresso.requisitosAtendidos}" class="submissao pronto">
+        <!-- 2. Concluída: fim do percurso, sem novo envio -->
+        <div th:if="${submissao == null and ultimaSubmissao != null
+                      and ultimaSubmissao.status == 'CONCLUIDA'}"
+             class="submissao concluida">
+            <div class="txt">
+                <strong>Atividades complementares concluídas</strong>
+                Sua submissão foi avaliada e o parecer foi emitido
+                <span th:if="${ultimaSubmissao.parecerEmitidoEm}">em
+                    <span th:text="${#temporals.format(ultimaSubmissao.parecerEmitidoEm, 'dd/MM/yyyy')}">00/00</span></span>.
+                Não é necessário enviar nada além disso.
+            </div>
+            <a th:href="@{/discente/atividades/parecer}" class="btn btn-primario">Ver parecer</a>
+        </div>
+
+        <!-- 3. Devolvida: corrigir e reenviar -->
+        <div th:if="${submissao == null and ultimaSubmissao != null
+                      and ultimaSubmissao.status == 'DEVOLVIDA'}"
+             class="submissao devolvida">
+            <div class="txt">
+                <strong>Submissão devolvida para correção</strong>
+                Corrija o que foi apontado nas atividades e nos comprovantes
+                abaixo e reenvie.
+                <ul th:unless="${progresso.requisitosAtendidos}">
+                    <li th:each="p : ${progresso.pendencias}" th:text="${p}">pendência</li>
+                </ul>
+            </div>
+            <form th:action="@{/discente/atividades/submeter}" method="post"
+                  onsubmit="return confirm('Reenviar suas atividades para avaliação?');">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button type="submit" class="btn btn-primario"
+                        th:disabled="${!progresso.requisitosAtendidos}">Reenviar submissão</button>
+            </form>
+        </div>
+
+        <!-- 4. Primeiro envio -->
+        <div th:if="${submissao == null and ultimaSubmissao == null
+                      and progresso.requisitosAtendidos}" class="submissao pronto">
             <div class="txt">
                 <strong>Tudo pronto para enviar</strong>
                 Você cumpriu a carga horária e o número mínimo de categorias do seu barema.
             </div>
             <form th:action="@{/discente/atividades/submeter}" method="post"
-                  onsubmit="return confirm('Enviar suas atividades para análise da coordenação? Enquanto estiver em análise, você não poderá alterá-las.');">
+                  onsubmit="return confirm('Enviar suas atividades para avaliação? Enquanto estiverem em avaliação, você não poderá alterá-las.');">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                 <button type="submit" class="btn btn-primario">Enviar submissão</button>
             </form>
         </div>
 
-        <div th:if="${submissao == null and !progresso.requisitosAtendidos}" class="submissao falta">
+        <div th:if="${submissao == null and ultimaSubmissao == null
+                      and !progresso.requisitosAtendidos}" class="submissao falta">
             <div class="txt">
                 <strong>Requisitos do barema</strong>
-                Para enviar sua submissão à coordenação, falta:
+                Para enviar sua submissão, falta:
                 <ul>
                     <li th:each="p : ${progresso.pendencias}" th:text="${p}">pendência</li>
                 </ul>
@@ -223,7 +269,9 @@
         </div>
     </div>
 
-    <div class="submissao enviada" th:if="${ultimaSubmissao != null and ultimaSubmissao.temParecer}">
+    <!-- Parecer de uma rodada devolvida; o da concluída já aparece no cartão acima -->
+    <div class="submissao enviada" th:if="${ultimaSubmissao != null and ultimaSubmissao.temParecer
+                                            and ultimaSubmissao.status != 'CONCLUIDA'}">
         <div class="txt">
             <strong>Parecer disponível</strong>
             Sua submissão foi analisada pela comissão avaliadora em

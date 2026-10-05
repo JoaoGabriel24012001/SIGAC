@@ -29,8 +29,14 @@ public interface AvaliacaoService {
     /** Desfaz a própria assinatura, para retomar a discussão. */
     void reabrirMinhaAnalise(UUID submissaoId, UUID avaliadorId);
 
-    /** Dispensa um avaliador desta análise. Qualquer avaliador pode fazê-lo. */
-    void dispensarAvaliador(UUID submissaoId, UUID avaliadorId, String motivo);
+    /**
+     * Dispensa um avaliador desta análise.
+     *
+     * Só o próprio avaliador pode se dispensar, ou o coordenador pode
+     * dispensar qualquer um. Um avaliador não afasta outro da comissão.
+     */
+    void dispensarAvaliador(UUID submissaoId, UUID avaliadorId,
+                            String motivo, UUID solicitanteId);
 
     /**
      * Encerra a avaliação e emite o parecer.

@@ -254,17 +254,28 @@ public class AvaliacaoServiceImpl implements AvaliacaoService {
     /**
      * Dispensa um avaliador da análise desta submissão.
      *
-     * Pode ser feito por qualquer avaliador do colegiado: é a saída quando
-     * um colega se afasta e a submissão ficaria travada.
+     * Só o próprio avaliador pode se dispensar, ou o coordenador pode
+     * dispensar qualquer um. Um avaliador não afasta outro da comissão.
      */
     @Override
     @Transactional
-    public void dispensarAvaliador(UUID submissaoId, UUID avaliadorId, String motivo) {
+    public void dispensarAvaliador(UUID submissaoId, UUID avaliadorId,
+                                   String motivo, UUID solicitanteId) {
         Submissao submissao = carregarSubmissao(submissaoId);
         garantirEmAnalise(submissao);
 
         if (motivo == null || motivo.isBlank()) {
             throw new NegocioException("Informe o motivo da dispensa.");
+        }
+
+        Usuario solicitante = buscarUsuario(solicitanteId);
+        boolean ehOProprio = solicitanteId.equals(avaliadorId);
+        boolean ehCoordenador = solicitante.getPerfil() == PerfilUsuario.COORDENADOR;
+
+        if (!ehOProprio && !ehCoordenador) {
+            throw new NegocioException(
+                    "Você só pode dispensar a si mesmo. Afastar outro avaliador "
+                    + "da comissão é atribuição do coordenador.");
         }
 
         AnaliseAvaliador analise = analiseRepository

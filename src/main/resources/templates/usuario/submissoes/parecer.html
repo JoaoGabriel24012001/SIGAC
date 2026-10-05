@@ -148,80 +148,53 @@
             border-bottom: 1px solid #e5e7eb;
         }
 
-        .categoria {
-            margin-bottom: 22px;
-            page-break-inside: avoid;
-        }
-
-        .categoria-titulo {
-            display: flex;
-            justify-content: space-between;
-            align-items: baseline;
-            background: #eff6ff;
-            padding: 7px 12px;
-            font-size: 11pt;
-        }
-
-        .categoria-titulo .nome {
-            font-weight: bold;
-            color: #1a3a6b;
-        }
-
-        .categoria-titulo .horas {
-            color: #374151;
-            font-size: 10.5pt;
-        }
-
-        table.atividades {
+        table.consolidado {
             width: 100%;
             border-collapse: collapse;
-            font-size: 10.5pt;
+            font-size: 11pt;
+            margin-top: 8px;
         }
 
-        table.atividades th {
+        table.consolidado th {
             text-align: left;
-            padding: 6px 10px;
-            background: #f9fafb;
-            color: #4b5563;
-            font-size: 9.5pt;
-            font-weight: normal;
-            border-bottom: 1px solid #e5e7eb;
+            padding: 8px 12px;
+            background: #eff6ff;
+            color: #1a3a6b;
+            font-size: 10.5pt;
+            font-weight: bold;
+            border-bottom: 2px solid #1a3a6b;
         }
 
-        table.atividades td {
-            padding: 7px 10px;
-            border-bottom: 1px solid #f3f4f6;
+        table.consolidado td {
+            padding: 9px 12px;
+            border-bottom: 1px solid #e5e7eb;
             vertical-align: top;
         }
 
-        table.atividades tr:last-child td {
+        table.consolidado tbody tr:last-child td {
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        table.consolidado .num {
+            text-align: right;
+            white-space: nowrap;
+            width: 150px;
+        }
+
+        table.consolidado tfoot td {
+            padding: 11px 12px;
+            font-weight: bold;
+            font-size: 12pt;
+            color: #1a3a6b;
+            border-top: 2px solid #1a3a6b;
             border-bottom: none;
         }
 
-        table.atividades .num {
-            text-align: right;
-            white-space: nowrap;
-        }
-
-        .tipo {
-            font-weight: bold;
-        }
-
-        .desc {
-            color: #4b5563;
-            font-size: 10pt;
-        }
-
-        .nota-excedente {
-            font-size: 9.5pt;
-            color: #92400e;
-            padding: 6px 12px;
-            background: #fffbeb;
-        }
-
-        .marca-corrigido {
+        .nota-teto {
             font-size: 9pt;
             color: #92400e;
+            margin-top: 3px;
+            line-height: 1.4;
         }
 
         .totais {
@@ -483,58 +456,41 @@
             </span>
         </div>
 
-        <h2>Atividades aprovadas</h2>
+        <h2>Aproveitamento por categoria</h2>
 
         <div th:if="${#lists.isEmpty(parecer.categorias)}" class="vazio">
             Nenhuma atividade foi aprovada nesta análise.
         </div>
 
-        <div class="categoria" th:each="c : ${parecer.categorias}">
-            <div class="categoria-titulo">
-                <span class="nome" th:text="${c.nome}">Categoria</span>
-                <span class="horas">
-                    <span th:text="${c.horasAproveitadas}">0</span> de
-                    <span th:text="${c.horasMaximas}">0</span> horas aproveitáveis
-                </span>
-            </div>
-
-            <div class="nota-excedente" th:if="${c.temExcedente}">
-                Foram aprovadas <span th:text="${c.horasComputadas}">0</span> horas nesta categoria;
-                <span th:text="${c.excedente}">0</span> hora(s) excedem o teto e não são contabilizadas.
-            </div>
-
-            <table class="atividades">
-                <thead>
-                    <tr>
-                        <th>Atividade</th>
-                        <th style="width:150px;">Realização</th>
-                        <th class="num" style="width:60px;">Qtd.</th>
-                        <th class="num" style="width:70px;">Horas</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr th:each="a : ${c.atividades}">
-                        <td>
-                            <div class="tipo" th:text="${a.tipoDescricao}">Tipo</div>
-                            <div class="desc" th:text="${a.descricao}">Descrição</div>
-                            <div class="marca-corrigido" th:if="${a.corrigido}">
-                                Registro reclassificado pela comissão avaliadora.
-                            </div>
-                        </td>
-                        <td>
-                            <span th:unless="${a.periodo}"
-                                th:text="${#temporals.format(a.dataInicio, 'dd/MM/yyyy')}">00/00/0000</span>
-                            <span th:if="${a.periodo}">
-                                <span th:text="${#temporals.format(a.dataInicio, 'dd/MM/yyyy')}">00/00</span> a
-                                <span th:text="${#temporals.format(a.dataFim, 'dd/MM/yyyy')}">00/00</span>
-                            </span>
-                        </td>
-                        <td class="num" th:text="${a.quantidadeUtilizacoes}">1</td>
-                        <td class="num" th:text="${a.valorComputado}">0</td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
+        <table class="consolidado" th:unless="${#lists.isEmpty(parecer.categorias)}">
+            <thead>
+                <tr>
+                    <th>Categoria</th>
+                    <th class="num">Horas aproveitadas</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="c : ${parecer.categorias}">
+                    <td>
+                        <span th:text="${c.nome}">Categoria</span>
+                        <!-- O excedente precisa constar: sem isso o documento
+                             daria a entender que tudo foi aproveitado -->
+                        <div class="nota-teto" th:if="${c.temExcedente}">
+                            Foram aprovadas <span th:text="${c.horasComputadas}">0</span> horas;
+                            <span th:text="${c.excedente}">0</span> excedem o limite de
+                            <span th:text="${c.horasMaximas}">0</span> horas da categoria.
+                        </div>
+                    </td>
+                    <td class="num" th:text="${c.horasAproveitadas}">0</td>
+                </tr>
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td>Total</td>
+                    <td class="num" th:text="${parecer.horasAproveitadas}">0</td>
+                </tr>
+            </tfoot>
+        </table>
 
         <div class="totais">
             <table>

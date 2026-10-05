@@ -51,11 +51,11 @@ public class ConferenciaServiceImpl implements ConferenciaService {
 
         List<Comprovante> todos = comprovanteRepository.listarDoDiscente(discenteId);
 
-        int pendentes = 0, aprovados = 0, emConferencia = 0, rejeitados = 0;
+        int pendentes = 0, conferidos = 0, emConferencia = 0, rejeitados = 0;
         for (Comprovante c : todos) {
             switch (c.getStatus()) {
                 case PENDENTE -> pendentes++;
-                case APROVADO -> aprovados++;
+                case CONFERIDO -> conferidos++;
                 case EM_CONFERENCIA -> emConferencia++;
                 case REJEITADO -> rejeitados++;
             }
@@ -77,7 +77,7 @@ public class ConferenciaServiceImpl implements ConferenciaService {
                 SubmissaoResponse.de(submissao),
                 submissao.getStatus().name(),
                 exibidos,
-                pendentes, aprovados, emConferencia, rejeitados,
+                pendentes, conferidos, emConferencia, rejeitados,
                 resultado.pendencias(),
                 resultado.horas(), resultado.categorias(),
                 resultado.horasExigidas(), resultado.minimoCategorias());

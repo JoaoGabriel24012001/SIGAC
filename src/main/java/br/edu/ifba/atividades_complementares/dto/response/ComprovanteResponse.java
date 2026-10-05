@@ -36,8 +36,8 @@ public record ComprovanteResponse(
         return "REJEITADO".equals(status);
     }
 
-    public boolean isAprovado() {
-        return "APROVADO".equals(status);
+    public boolean isConferido() {
+        return "CONFERIDO".equals(status);
     }
 
     public boolean isEmConferencia() {

@@ -55,7 +55,10 @@
         <span class="navbar-marca">IFBA — Submissões</span>
         <div class="navbar-usuario">
             <a th:href="@{/usuario/dashboard}" class="btn btn-secundario btn-sm">Voltar</a>
-            <a th:href="@{/usuario/logout}" class="btn btn-secundario btn-sm">Sair</a>
+            <form th:action="@{/usuario/logout}" method="post" style="display:inline">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button type="submit" class="btn btn-secundario btn-sm">Sair</button>
+            </form>
         </div>
     </nav>
 </header>
@@ -73,17 +76,27 @@
     </div>
 
     <div class="destaque">
-        <strong th:text="${totalEmAberto}">0</strong> submissão(ões) aguardando ação da equipe.
-        <div class="fluxo">
+        <strong th:text="${totalEmAberto}">0</strong>
+        <span th:if="${somenteConferencia}">
+            submissão(ões) aguardando sua conferência.
+        </span>
+        <span th:unless="${somenteConferencia}">
+            submissão(ões) aguardando ação da equipe.
+        </span>
+        <div class="fluxo" th:unless="${somenteConferencia}">
             <span class="etapa">1. Pré-análise <em>(avaliador confere os comprovantes)</em></span>
             &rarr;
             <span class="etapa">2. Conferência <em>(quando houver encaminhamento)</em></span>
             &rarr;
             <span class="etapa">3. Análise <em>(comissão avalia o mérito)</em></span>
         </div>
+        <div class="fluxo" th:if="${somenteConferencia}">
+            <span class="etapa">Comprovantes encaminhados pela pré-análise para sua decisão</span>
+        </div>
     </div>
 
-    <form class="filtros" th:action="@{/usuario/submissoes}" method="get">
+    <form class="filtros" th:action="@{/usuario/submissoes}" method="get"
+          th:unless="${somenteConferencia}">
         <div class="filtro-campo">
             <label for="status">Etapa</label>
             <select id="status" name="status" onchange="this.form.submit()">

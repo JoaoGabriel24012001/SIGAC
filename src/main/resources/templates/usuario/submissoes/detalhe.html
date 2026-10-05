@@ -79,6 +79,21 @@
                       padding:.6rem 1.1rem; font-size:.9rem; font-weight:600; cursor:pointer; }
         .btn-branco:hover { background:#eff6ff; }
 
+        /* ── Filtros ───────────────────────────────────────────── */
+        .filtros { display:flex; gap:.7rem; align-items:flex-end; flex-wrap:wrap; margin-bottom:.9rem;
+                   background:#f9fafb; border:1px solid #e5e7eb; border-radius:6px; padding:.7rem .85rem; }
+        .filtro-campo { display:flex; flex-direction:column; gap:.2rem; flex:1; min-width:170px; }
+        .filtro-campo label { font-size:.72rem; font-weight:500; color:#6b7280; }
+        .filtro-campo select, .filtro-campo input { padding:.42rem .55rem; border:1px solid #d1d5db;
+                   border-radius:5px; font-size:.82rem; background:#fff; }
+        .filtro-campo select:focus, .filtro-campo input:focus { outline:none; border-color:#1a3a6b;
+                   box-shadow:0 0 0 2px rgba(26,58,107,.12); }
+        .btn-limpar { background:#fff; border:1px solid #d1d5db; color:#6b7280; border-radius:5px;
+                      padding:.42rem .8rem; font-size:.8rem; cursor:pointer; height:31px; }
+        .btn-limpar:hover { background:#f3f4f6; color:#374151; }
+        .filtro-info { font-size:.78rem; color:#6b7280; margin:-.3rem 0 .8rem; }
+        .filtro-info strong { color:#1a3a6b; }
+
         .registro { background:#fff; border:1px solid #e2e5ea; border-radius:8px;
                     padding:1rem 1.15rem; margin-bottom:.85rem; }
         .registro.PENDENTE { border-left:4px solid #f59e0b; }
@@ -108,6 +123,12 @@
                          color:#374151; font-weight:500; }
         .autoria strong { color:#1a3a6b; }
 
+        /* Perda de comprovação na conferência */
+        .alerta-prova { border-radius:6px; padding:.55rem .75rem; margin-top:.6rem; font-size:.79rem; }
+        .alerta-prova.parcial { background:#fffbeb; border:1px solid #fcd34d; color:#92400e; }
+        .alerta-prova.total { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; }
+        .alerta-prova strong { display:block; margin-bottom:.1rem; }
+
         .anexos { display:flex; flex-direction:column; gap:.3rem; margin-top:.6rem; }
         .anexo-linha { display:flex; align-items:center; gap:.5rem; background:#f0f9ff;
                        border:1px solid #bfdbfe; border-radius:5px; padding:.3rem .6rem; }
@@ -116,9 +137,8 @@
         .anexo-linha a:hover { text-decoration:underline; }
         .anexo-tam { color:#6b7280; font-size:.72rem; white-space:nowrap; }
         .anexo-status { font-size:.7rem; border-radius:10px; padding:.05rem .45rem; white-space:nowrap; }
-        .anexo-status.APROVADO { background:#dcfce7; color:#166534; }
-        .anexo-status.REJEITADO { background:#fee2e2; color:#991b1b; }
-        .anexo-status.EM_CONFERENCIA { background:#ffedd5; color:#9a3412; }
+        .anexo-status.CONFERIDO { background:#dcfce7; color:#166534; }
+        .anexo-status.EM_CONFERENCIA { background:#ede9fe; color:#5b21b6; }
         .anexo-status.PENDENTE { background:#fef3c7; color:#92400e; }
         .btn-remover-anexo { background:transparent; border:none; color:#b91c1c; font-size:.72rem;
                              cursor:pointer; padding:0 .2rem; }
@@ -184,7 +204,10 @@
         <span class="navbar-marca">IFBA — Analisar Submissão</span>
         <div class="navbar-usuario">
             <a th:href="@{/usuario/submissoes}" class="btn btn-secundario btn-sm">Voltar às submissões</a>
-            <a th:href="@{/usuario/logout}" class="btn btn-secundario btn-sm">Sair</a>
+            <form th:action="@{/usuario/logout}" method="post" style="display:inline">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button type="submit" class="btn btn-secundario btn-sm">Sair</button>
+            </form>
         </div>
     </nav>
 </header>
@@ -242,7 +265,6 @@
         As atividades permanecem visíveis para consulta.
     </div>
 
-    <!-- ══ Encerramento: só depois que todos assinaram ═════════ -->
     <div class="encerrar" th:if="${detalhe.submissao.analisavel and detalhe.podeConcluirAvaliacaoFinal}"
          sec:authorize="hasRole('AVALIADOR')">
         <div class="txt">
@@ -257,7 +279,6 @@
         </form>
     </div>
 
-    <!-- ══ Comissão avaliadora ═════════════════════════════════ -->
     <div class="colegiado" th:if="${detalhe.submissao.analisavel}">
         <div class="colegiado-topo">
             <h3>Comissão avaliadora</h3>
@@ -288,8 +309,9 @@
                 </span>
                 <span class="p-situacao pendente" th:if="${p.pendente}">Aguardando</span>
 
+                <!-- O próprio avaliador se dispensa; o coordenador dispensa qualquer um -->
                 <button type="button" class="btn-dispensar btn-abrir-dispensa"
-                        sec:authorize="hasRole('AVALIADOR')"
+                        sec:authorize="hasAnyRole('COORDENADOR', 'AVALIADOR')"
                         th:if="${p.pendente}"
                         th:data-id="${p.avaliadorId}"
                         th:data-nome="${p.nome}">Dispensar</button>
@@ -355,6 +377,30 @@
             Ver parecer parcial</a>
     </div>
 
+    <!-- ══ Filtros ═════════════════════════════════════════════ -->
+    <div class="filtros" th:if="${!#lists.isEmpty(detalhe.registros)}">
+        <div class="filtro-campo">
+            <label for="f-busca">Buscar</label>
+            <input type="text" id="f-busca" placeholder="Tipo ou descrição..." autocomplete="off">
+        </div>
+        <div class="filtro-campo">
+            <label for="f-categoria">Categoria</label>
+            <select id="f-categoria"><option value="">Todas as categorias</option></select>
+        </div>
+        <div class="filtro-campo">
+            <label for="f-status">Situação da atividade</label>
+            <select id="f-status">
+                <option value="">Todas</option>
+                <option value="PENDENTE">Pendente de análise</option>
+                <option value="APROVADA">Aprovada</option>
+                <option value="REJEITADA">Rejeitada</option>
+                <option value="DEVOLVIDA">Devolvida para correção</option>
+            </select>
+        </div>
+        <button type="button" class="btn-limpar" id="limpar">Limpar</button>
+    </div>
+    <div class="filtro-info" id="info" th:if="${!#lists.isEmpty(detalhe.registros)}"></div>
+
     <div th:if="${#lists.isEmpty(detalhe.registros)}" class="vazio">
         <p>Esta submissão não possui atividades registradas.</p>
     </div>
@@ -362,7 +408,9 @@
     <!-- ══ Atividades ══════════════════════════════════════════
          TUDO que usa r fica DENTRO deste laço.
          ═══════════════════════════════════════════════════════ -->
-    <div th:each="r : ${detalhe.registros}" class="registro" th:classappend="${r.status}">
+    <div th:each="r : ${detalhe.registros}" class="registro" th:classappend="${r.status}"
+         th:attr="data-categoria=${r.categoriaNome}, data-status=${r.status},
+                  data-texto=${#strings.toLowerCase(r.tipoDescricao + ' ' + r.descricao)}">
 
         <div class="reg-topo">
             <div class="reg-corpo">
@@ -394,12 +442,26 @@
             </span>
         </div>
 
+        <!-- Comprovantes recusados na conferência não são listados, mas a
+             perda precisa ficar visível para quem julga o mérito -->
+        <div class="alerta-prova total" th:if="${r.semComprovacao}">
+            <strong>Atividade sem comprovação</strong>
+            Todos os <span th:text="${r.comprovantesRejeitados}">0</span> comprovante(s)
+            foram rejeitados na conferência. Não restou documento que sustente esta atividade.
+        </div>
+        <div class="alerta-prova parcial"
+             th:if="${r.teveComprovanteRejeitado and !r.semComprovacao}">
+            <strong>Comprovação reduzida</strong>
+            <span th:text="${r.comprovantesRejeitados}">0</span> comprovante(s) foram
+            rejeitados na conferência e não aparecem abaixo.
+        </div>
+
         <div class="anexos" th:if="${!#lists.isEmpty(r.comprovantes)}">
             <div class="anexo-linha" th:each="c : ${r.comprovantes}">
                 <a th:href="@{/usuario/submissoes/comprovantes/{cid}(cid=${c.id})}"
                    target="_blank" th:text="${c.nomeOriginal}">arquivo.pdf</a>
                 <span class="anexo-status" th:classappend="${c.status}"
-                      th:text="${c.statusDescricao}">Aprovado</span>
+                      th:text="${c.statusDescricao}">Conferido</span>
                 <span class="anexo-tam" th:text="${c.tamanhoLegivel}">1 MB</span>
 
                 <form style="display:inline"
@@ -458,6 +520,10 @@
 
     </div>
     <!-- ══ Fim do laço das atividades ══════════════════════════ -->
+
+    <div class="vazio" id="sem-resultado" style="display:none;">
+        <p>Nenhuma atividade corresponde ao filtro.</p>
+    </div>
 
 </main>
 
@@ -562,7 +628,7 @@
       <div class="modal-corpo">
         <div class="modal-alvo">
           Avaliador: <strong id="dis-nome"></strong><br>
-          Ele deixa de ser exigido para o encerramento. A dispensa fica registrada no parecer.
+          Ele deixa de ser exigido para o encerramento. A dispensa fica registrada.
         </div>
         <div class="modal-campo">
           <label for="dis-motivo">Motivo da dispensa</label>
@@ -608,6 +674,44 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') document.querySelectorAll('.modal-fundo').forEach(m => m.classList.add('hidden'));
 });
 
+// ── Filtros ─────────────────────────────────────────────────────────────
+(function filtros() {
+  const busca = $('#f-busca'), cat = $('#f-categoria'), status = $('#f-status');
+  const info = $('#info'), vazio = $('#sem-resultado');
+  if (!busca) return;
+
+  const cartoes = Array.from(document.querySelectorAll('.registro'));
+
+  const categorias = [];
+  cartoes.forEach(c => {
+    const v = c.dataset.categoria;
+    if (v && !categorias.includes(v)) categorias.push(v);
+  });
+  cat.innerHTML = '<option value="">Todas as categorias</option>'
+    + categorias.map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('');
+
+  function aplicar() {
+    const t = busca.value.trim().toLowerCase();
+    let visiveis = 0;
+    cartoes.forEach(c => {
+      const ok = (!t || (c.dataset.texto || '').includes(t))
+              && (!cat.value || c.dataset.categoria === cat.value)
+              && (!status.value || c.dataset.status === status.value);
+      c.style.display = ok ? '' : 'none';
+      if (ok) visiveis++;
+    });
+    vazio.style.display = visiveis === 0 ? '' : 'none';
+    info.innerHTML = '<strong>' + visiveis + '</strong> de <strong>' + cartoes.length
+      + '</strong> atividade(s) exibida(s)';
+  }
+
+  [busca, cat, status].forEach(el => el.addEventListener('input', aplicar));
+  $('#limpar').addEventListener('click', () => {
+    busca.value = ''; cat.value = ''; status.value = ''; aplicar();
+  });
+  aplicar();
+})();
+
 // ── Rejeitar / devolver ─────────────────────────────────────────────────
 document.querySelectorAll('.btn-decisao').forEach(botao => {
   botao.addEventListener('click', () => {
@@ -629,8 +733,6 @@ const selCategoria = $('#cor-categoria');
 const selTipo = $('#cor-tipo');
 const campoQtd = $('#cor-qtd');
 
-// Tipo e quantidade que o registro tem agora; usados para devolver ao saldo
-// as utilizações que ele mesmo ocupa quando o tipo não muda.
 let tipoOriginal = null;
 let qtdOriginal = 0;
 
@@ -700,7 +802,6 @@ document.querySelectorAll('.btn-abrir-correcao').forEach(botao => {
 
     popularCategorias();
 
-    // Abre já na categoria do tipo atual
     const atual = dadosTipos.find(t => t.tipoAtividadeId === tipoOriginal);
     if (atual) selCategoria.value = atual.categoriaId;
 

@@ -25,6 +25,7 @@ import br.edu.ifba.atividades_complementares.dto.request.AnaliseAtividadeRequest
 import br.edu.ifba.atividades_complementares.dto.request.CorrecaoAtividadeRequest;
 import br.edu.ifba.atividades_complementares.dto.response.SubmissaoResponse;
 import br.edu.ifba.atividades_complementares.model.Comprovante;
+import br.edu.ifba.atividades_complementares.model.enums.PerfilUsuario;
 import br.edu.ifba.atividades_complementares.model.enums.StatusSubmissao;
 import br.edu.ifba.atividades_complementares.repository.ComprovanteRepository;
 import br.edu.ifba.atividades_complementares.repository.SubmissaoRepository;
@@ -62,11 +63,19 @@ public class SubmissaoController {
 
     @GetMapping
     public String listar(
+            @AuthenticationPrincipal UsuarioDetails details,
             @RequestParam(value = "status", required = false) String status,
             Model model
     ) {
+        // O conferente atua apenas na etapa de conferência; as demais
+        // submissões não lhe dizem respeito e não aparecem.
+        boolean somenteConferencia =
+                details.getUsuario().getPerfil() == PerfilUsuario.CONFERENTE;
+
         StatusSubmissao filtro = null;
-        if (status != null && !status.isBlank()) {
+        if (somenteConferencia) {
+            filtro = StatusSubmissao.EM_CONFERENCIA;
+        } else if (status != null && !status.isBlank()) {
             try {
                 filtro = StatusSubmissao.valueOf(status);
             } catch (IllegalArgumentException ignorado) {
@@ -82,7 +91,10 @@ public class SubmissaoController {
         model.addAttribute("submissoes", submissoes);
         model.addAttribute("statusSelecionado", filtro != null ? filtro.name() : "");
         model.addAttribute("statusDisponiveis", StatusSubmissao.values());
-        model.addAttribute("totalEmAberto", submissaoRepository.countByStatusIn(EM_ABERTO));
+        model.addAttribute("somenteConferencia", somenteConferencia);
+        model.addAttribute("totalEmAberto", somenteConferencia
+                ? submissaoRepository.countByStatusIn(List.of(StatusSubmissao.EM_CONFERENCIA))
+                : submissaoRepository.countByStatusIn(EM_ABERTO));
 
         return "usuario/submissoes/lista";
     }
@@ -97,6 +109,13 @@ public class SubmissaoController {
         var submissao = submissaoRepository.findById(id).orElse(null);
         if (submissao != null && submissao.getStatus().isTriagem()) {
             return "redirect:/usuario/submissoes/" + id + "/triagem";
+        }
+
+        // Conferente não acompanha a análise de mérito
+        if (details.getUsuario().getPerfil() == PerfilUsuario.CONFERENTE) {
+            ra.addFlashAttribute("erro",
+                    "Esta submissão não está em conferência.");
+            return "redirect:/usuario/submissoes";
         }
 
         try {
@@ -190,15 +209,17 @@ public class SubmissaoController {
         }
     }
 
-    /** Dispensa um avaliador. Qualquer avaliador do colegiado pode fazê-lo. */
+    /** Dispensa um avaliador. O próprio avaliador ou o coordenador podem fazê-lo. */
     @PostMapping("/{id}/dispensar")
-    @PreAuthorize("hasRole('AVALIADOR')")
-    public String dispensar(@PathVariable UUID id,
+    @PreAuthorize("hasAnyRole('COORDENADOR', 'AVALIADOR')")
+    public String dispensar(@AuthenticationPrincipal UsuarioDetails details,
+                            @PathVariable UUID id,
                             @RequestParam("avaliadorId") UUID avaliadorId,
                             @RequestParam("motivo") String motivo,
                             RedirectAttributes ra) {
         try {
-            avaliacaoService.dispensarAvaliador(id, avaliadorId, motivo);
+            avaliacaoService.dispensarAvaliador(id, avaliadorId, motivo,
+                    details.getUsuario().getId());
             ra.addFlashAttribute("sucesso", "Avaliador dispensado desta análise.");
         } catch (Exception ex) {
             ra.addFlashAttribute("erro", ex.getMessage());
