@@ -1,12 +1,55 @@
-src\main\resources\application.yaml
-uploads
-HELP.md
+# ============================================================================
+# .gitignore
+#
+# Atenção aos separadores: o Git usa BARRA NORMAL, inclusive no Windows.
+# Padrões com contrabarra (src\main\...) não funcionam — a contrabarra é
+# caractere de escape para o Git.
+# ============================================================================
+ 
+# ── Compilação ──────────────────────────────────────────────────────────
 target/
-.mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
-
-### STS ###
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+ 
+# ── Comprovantes enviados pelos discentes ───────────────────────────────
+# Documentos pessoais: certificados, declarações, históricos. Nunca devem
+# ir para o repositório, público ou privado.
+uploads/
+ 
+# ── Credenciais e configuração local ────────────────────────────────────
+# O application.yaml É versionado, mas sem segredos: tudo sensível vem de
+# variável de ambiente. O arquivo abaixo é para sobrescritas da sua máquina.
+src/main/resources/application-local.yaml
+src/main/resources/application-local.properties
+ 
+.env
+.env.*
+!.env.example
+ 
+# ── Exportações do banco ────────────────────────────────────────────────
+# Um dump carrega dados reais: discentes, e-mails, resumos de senha.
+*.dump
+*.sql.gz
+db/schema_completo.sql
+db/backup*.sql
+ 
+# ── Registros de execução ───────────────────────────────────────────────
+logs/
+*.log
+ 
+# ── Ferramentas ─────────────────────────────────────────────────────────
+.mvn/wrapper/maven-wrapper.jar
+ 
+### IntelliJ IDEA ###
+.idea/
+*.iws
+*.iml
+*.ipr
+ 
+### Eclipse / STS ###
 .apt_generated
 .classpath
 .factorypath
@@ -14,22 +57,17 @@ target/
 .settings
 .springBeans
 .sts4-cache
-
-### IntelliJ IDEA ###
-.idea
-*.iws
-*.iml
-*.ipr
-
+ 
+### VS Code ###
+.vscode/
+ 
 ### NetBeans ###
 /nbproject/private/
 /nbbuild/
 /dist/
 /nbdist/
 /.nb-gradle/
-build/
-!**/src/main/**/build/
-!**/src/test/**/build/
-
-### VS Code ###
-.vscode/
+ 
+### Sistema operacional ###
+.DS_Store
+Thumbs.db

@@ -23,15 +23,34 @@ public interface UsuarioRepository extends JpaRepository<Usuario, UUID> {
     /**
      * Busca por nome, e-mail ou SIAPE, com filtro opcional de perfil.
      * Termo vazio devolve todos.
+     *
+     * O filtro de perfil fica em consultas separadas porque "perfil" é um enum
+     * nativo do PostgreSQL: um parâmetro nulo em ":perfil IS NULL" não tem tipo
+     * e o banco rejeita ("could not determine data type of parameter").
      */
+    default List<Usuario> buscarPorTermoEPerfil(String termo, PerfilUsuario perfil) {
+        return (perfil == null)
+                ? buscarPorTermo(termo)
+                : buscarPorTermoComPerfil(termo, perfil);
+    }
+
     @Query("""
             SELECT u FROM Usuario u
             WHERE (:termo = '' OR LOWER(u.nome) LIKE LOWER(CONCAT('%', :termo, '%'))
                               OR LOWER(u.email) LIKE LOWER(CONCAT('%', :termo, '%'))
                               OR u.siape LIKE CONCAT('%', :termo, '%'))
-              AND (:perfil IS NULL OR u.perfil = :perfil)
             ORDER BY u.nome ASC
             """)
-    List<Usuario> buscarPorTermoEPerfil(@Param("termo") String termo,
-                                        @Param("perfil") PerfilUsuario perfil);
+    List<Usuario> buscarPorTermo(@Param("termo") String termo);
+
+    @Query("""
+            SELECT u FROM Usuario u
+            WHERE (:termo = '' OR LOWER(u.nome) LIKE LOWER(CONCAT('%', :termo, '%'))
+                              OR LOWER(u.email) LIKE LOWER(CONCAT('%', :termo, '%'))
+                              OR u.siape LIKE CONCAT('%', :termo, '%'))
+              AND u.perfil = :perfil
+            ORDER BY u.nome ASC
+            """)
+    List<Usuario> buscarPorTermoComPerfil(@Param("termo") String termo,
+                                          @Param("perfil") PerfilUsuario perfil);
 }

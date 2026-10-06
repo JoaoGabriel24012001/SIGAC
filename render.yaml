@@ -1,0 +1,48 @@
+# ============================================================================
+# Blueprint do Render.
+#
+# Com este arquivo na raiz do repositório, o Render monta o serviço sozinho
+# ao conectar o repositório — sem preencher formulário campo a campo.
+#
+# As variáveis marcadas com sync: false NÃO ficam no repositório: o Render
+# pede o valor na primeira publicação e guarda na própria plataforma.
+# ============================================================================
+
+services:
+  - type: web
+    name: atividades-complementares
+    runtime: docker
+    plan: free
+    region: oregon
+    branch: main
+    healthCheckPath: /login/discente
+
+    envVars:
+      # O padrão do Render para PORT é 10000. O Spring Boot obedeceria a essa
+      # variável e ficaria escutando na porta errada, enquanto o Render
+      # procura na 8080 do Dockerfile. Fixar aqui faz os dois concordarem.
+      - key: PORT
+        value: 8080
+
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+
+      # Banco no Neon — informados na primeira publicação
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+
+      # Endereço público: entra nos links dos e-mails e no rodapé do parecer
+      - key: APP_URL_BASE
+        sync: false
+
+      # E-mail. Comece com habilitado=false e ligue depois de validar o resto.
+      - key: APP_EMAIL_HABILITADO
+        value: "false"
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false

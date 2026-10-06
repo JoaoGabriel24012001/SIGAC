@@ -1,0 +1,27 @@
+# Nada aqui precisa entrar na imagem. Quanto menor o contexto enviado ao
+# Docker, mais rápida a construção.
+
+target/
+!target/*.jar
+
+.git/
+.gitignore
+.github/
+
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+uploads/
+logs/
+*.log
+
+db/
+docs/
+README.md
+
+.env
+.env.*

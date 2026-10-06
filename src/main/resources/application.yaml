@@ -1,0 +1,79 @@
+# ============================================================================
+# Configuração padrão — ESTE ARQUIVO VAI PARA O REPOSITÓRIO.
+#
+# Nenhum segredo aqui. Tudo que varia entre máquinas e ambientes vem de
+# variável de ambiente, com um valor padrão que serve para desenvolvimento
+# local (RNF24).
+#
+# Para sobrescrever na sua máquina sem tocar neste arquivo, crie
+# src/main/resources/application-local.yaml — ele está no .gitignore — e
+# rode com SPRING_PROFILES_ACTIVE=local.
+# ============================================================================
+
+spring:
+  application:
+    name: atividades_complementares
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/atividades_complementares}
+    username: ${SPRING_DATASOURCE_USERNAME:postgres}
+    password: ${SPRING_DATASOURCE_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 10MB
+      max-request-size: 110MB
+
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          connectiontimeout: 10000
+          timeout: 10000
+          writetimeout: 10000
+
+server:
+  port: ${PORT:8080}
+
+app:
+  url-base: ${APP_URL_BASE:http://localhost:8080}
+
+  armazenamento:
+    diretorio: ${APP_UPLOADS_DIR:./uploads/comprovantes}
+    tamanho-maximo-mb: 10
+
+  email:
+    habilitado: ${APP_EMAIL_HABILITADO:false}
+    remetente: ${MAIL_USERNAME:}
+    nome-remetente: IFBA - Atividades Complementares
+    processar-fila: true
+    intervalo-ms: 30000
+    atraso-inicial-ms: 15000
+    max-tentativas: 5
+    lote: 20
+
+  recuperacao-senha:
+    validade-minutos: 30
+    max-pedidos-por-hora: 3
+
+logging:
+  level:
+    br.edu.ifba.atividades_complementares: INFO

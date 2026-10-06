@@ -1,0 +1,86 @@
+# ============================================================================
+# Perfil de produção.
+#
+# Salve como src/main/resources/application-prod.yaml. É ativado pela
+# variável SPRING_PROFILES_ACTIVE=prod, definida no render.yaml.
+#
+# Tudo que varia entre ambientes vem de variável de ambiente; nada sensível
+# fica no repositório (RNF24).
+# ============================================================================
+
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    hikari:
+      # O plano gratuito do Neon tem poucas conexões simultâneas, e a
+      # aplicação é de baixo volume. Pool enxuto evita esgotar o limite.
+      maximum-pool-size: 5
+      minimum-idle: 1
+      connection-timeout: 20000
+
+  jpa:
+    hibernate:
+      # Mantido como validate: o esquema é aplicado pelos scripts, e a
+      # aplicação recusa subir se divergir (ADR-04).
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: America/Bahia
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 110MB
+
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          connectiontimeout: 10000
+          timeout: 10000
+          writetimeout: 10000
+
+server:
+  port: ${PORT:8080}
+  # O plano gratuito hiberna; desligar graciosamente evita cortar requisição
+  # em andamento quando a plataforma reinicia o serviço.
+  shutdown: graceful
+
+app:
+  url-base: ${APP_URL_BASE}
+
+  armazenamento:
+    diretorio: ${APP_UPLOADS_DIR:/app/uploads/comprovantes}
+
+  email:
+    habilitado: ${APP_EMAIL_HABILITADO:false}
+    remetente: ${MAIL_USERNAME:}
+    nome-remetente: IFBA - Atividades Complementares
+    processar-fila: true
+    intervalo-ms: 30000
+    atraso-inicial-ms: 15000
+    max-tentativas: 5
+    lote: 20
+
+  recuperacao-senha:
+    validade-minutos: 30
+    max-pedidos-por-hora: 3
+
+logging:
+  level:
+    root: INFO
+    br.edu.ifba.atividades_complementares: INFO
+    # Em produção, consultas no log só poluem e expõem dados
+    org.hibernate.SQL: WARN
