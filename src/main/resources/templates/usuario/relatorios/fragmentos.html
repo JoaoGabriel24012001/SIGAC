@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Barra superior comum aos relatórios -->
+<header th:fragment="navbar">
+    <nav class="navbar">
+        <span class="navbar-marca">IFBA — Relatórios</span>
+        <div class="navbar-usuario">
+            <a th:href="@{/usuario/dashboard}" class="btn btn-secundario btn-sm">Voltar</a>
+            <form th:action="@{/usuario/logout}" method="post" style="display:inline">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button type="submit" class="btn btn-secundario btn-sm">Sair</button>
+            </form>
+        </div>
+    </nav>
+</header>
+
+<!-- Navegação entre os relatórios; "ativa" é o nome do relatório aberto -->
+<nav th:fragment="abas(ativa)" class="abas" aria-label="Relatórios">
+    <a th:href="@{/usuario/relatorios}"
+       th:classappend="${ativa == 'painel'} ? 'ativa'"
+       th:attr="aria-current=${ativa == 'painel'} ? 'page' : null">Visão geral</a>
+    <a th:href="@{/usuario/relatorios/discentes}"
+       th:classappend="${ativa == 'discentes'} ? 'ativa'"
+       th:attr="aria-current=${ativa == 'discentes'} ? 'page' : null">Discentes</a>
+    <a th:href="@{/usuario/relatorios/submissoes}"
+       th:classappend="${ativa == 'submissoes'} ? 'ativa'"
+       th:attr="aria-current=${ativa == 'submissoes'} ? 'page' : null">Submissões</a>
+    <a th:href="@{/usuario/relatorios/categorias}"
+       th:classappend="${ativa == 'categorias'} ? 'ativa'"
+       th:attr="aria-current=${ativa == 'categorias'} ? 'page' : null">Categorias</a>
+    <a th:href="@{/usuario/relatorios/turmas}"
+       th:classappend="${ativa == 'turmas'} ? 'ativa'"
+       th:attr="aria-current=${ativa == 'turmas'} ? 'page' : null">Turmas</a>
+    <a th:href="@{/usuario/relatorios/equipe}"
+       th:classappend="${ativa == 'equipe'} ? 'ativa'"
+       th:attr="aria-current=${ativa == 'equipe'} ? 'page' : null">Equipe</a>
+</nav>
+
+<!-- Botões de exportação e impressão; sem endereço de exportação, só imprime -->
+<div th:fragment="acoes(exportar)" class="acoes-relatorio">
+    <a th:if="${exportar != null}" th:href="${exportar}" class="btn-acao">Exportar planilha (.xlsx)</a>
+    <button type="button" class="btn-acao" onclick="window.print()">Imprimir ou salvar em PDF</button>
+</div>
+
+<!-- Cabeçalho que só aparece no papel/PDF: título, autoria e filtros -->
+<div th:fragment="impressao(titulo)" class="cabecalho-impressao">
+    <div class="instituicao">
+        Instituto Federal da Bahia — Campus Vitória da Conquista · Bacharelado em Sistemas de Informação
+    </div>
+    <h1 th:text="${titulo}">Relatório</h1>
+    <p>
+        Gerado em <span th:text="${#temporals.format(geradoEm, 'dd/MM/yyyy HH:mm')}">00/00/0000</span>
+        por <span th:text="${#authentication.principal.usuario.nome}">Usuário</span>
+    </p>
+    <p th:if="${descricaoFiltros != null and !#lists.isEmpty(descricaoFiltros)}"
+       th:text="'Filtros: ' + ${#strings.listJoin(descricaoFiltros, '; ')}">Filtros</p>
+    <p th:if="${descricaoFiltros != null and #lists.isEmpty(descricaoFiltros)}">Filtros: nenhum (todos os registros)</p>
+</div>
+
+<!-- Resumo do recorte, logo abaixo dos filtros -->
+<p th:fragment="recorte" class="recorte"
+   th:if="${descricaoFiltros != null and !#lists.isEmpty(descricaoFiltros)}">
+    <strong>Recorte:</strong>
+    <span th:text="${#strings.listJoin(descricaoFiltros, ' · ')}">filtros</span>
+</p>
+
+<footer th:fragment="rodape">
+    <p>IFBA Campus Vitória da Conquista &mdash; Bacharelado em Sistemas de Informação</p>
+</footer>
+
+</body>
+</html>

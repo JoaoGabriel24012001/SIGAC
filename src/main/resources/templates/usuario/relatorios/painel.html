@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relatórios — IFBA</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="stylesheet" th:href="@{/css/relatorios.css}">
+</head>
+<body>
+
+<header th:replace="~{usuario/relatorios/fragmentos :: navbar}"></header>
+
+<main class="container relatorio" th:with="p=${painel}">
+
+    <div th:if="${erro}" class="alerta alerta-erro" th:text="${erro}"></div>
+
+    <div th:replace="~{usuario/relatorios/fragmentos :: impressao('Visão geral das atividades complementares')}"></div>
+
+    <div class="topo-relatorio">
+        <div>
+            <h2>Relatórios</h2>
+            <p>Situação do curso na integralização das atividades complementares e andamento das submissões.</p>
+        </div>
+        <div th:replace="~{usuario/relatorios/fragmentos :: acoes(null)}"></div>
+    </div>
+
+    <nav th:replace="~{usuario/relatorios/fragmentos :: abas('painel')}"></nav>
+
+    <!-- Números principais -->
+    <section class="indicadores">
+        <a class="indicador" th:href="@{/usuario/relatorios/discentes}">
+            <span class="rotulo">Discentes cadastrados</span>
+            <span class="valor" th:text="${p.discentes}">0</span>
+            <span class="detalhe" th:text="|${p.cadastrosCompletos} com cadastro completo|">0 com cadastro completo</span>
+        </a>
+        <a class="indicador" th:href="@{/usuario/relatorios/discentes(integralizacao='CUMPRIDO')}">
+            <span class="rotulo">Já cumprem o barema</span>
+            <span class="valor">
+                <span th:text="${p.baremaCumprido}">0</span>
+                <small th:text="|de ${p.comBarema}|">de 0</small>
+            </span>
+            <span class="detalhe" th:text="|${p.percentualCumprido}% dos discentes com barema, pelas atividades aprovadas|">0%</span>
+        </a>
+        <a class="indicador" th:href="@{/usuario/relatorios/submissoes(situacao='ABERTO')}">
+            <span class="rotulo">Submissões em andamento</span>
+            <span class="valor" th:text="${p.emAberto}">0</span>
+            <span class="detalhe" th:text="|${p.totalSubmissoes} submissões no total|">0 no total</span>
+        </a>
+        <a class="indicador" th:href="@{/usuario/relatorios/discentes(integralizacao='SEM_ATIVIDADES')}">
+            <span class="rotulo">Sem nenhuma atividade</span>
+            <span class="valor" th:text="${p.semAtividades}">0</span>
+            <span class="detalhe" th:if="${p.semBarema > 0}"
+                  th:text="|${p.semBarema} discente(s) ainda sem barema vinculado|">sem barema</span>
+            <span class="detalhe" th:unless="${p.semBarema > 0}">Todos têm barema vinculado</span>
+        </a>
+    </section>
+
+    <!-- Pontos de atenção -->
+    <div class="avisos" th:if="${p.assinaturasPendentes > 0 or p.submissoesParadas > 0}">
+        <div class="aviso" th:if="${p.submissoesParadas > 0}">
+            <span>&#9888;</span>
+            <span>
+                <strong th:text="${p.submissoesParadas}">0</strong>
+                submissão(ões) em andamento sem mudar de etapa há mais de
+                <span th:text="${p.diasParada}">15</span> dias.
+                <a th:href="@{/usuario/relatorios/submissoes(situacao='ABERTO', ordem='parada')}">Ver quais</a>
+            </span>
+        </div>
+        <div class="aviso" th:if="${p.assinaturasPendentes > 0}">
+            <span>&#9888;</span>
+            <span>
+                <strong th:text="${p.assinaturasPendentes}">0</strong>
+                conclusão(ões) de análise pendente(s) na comissão.
+                <a th:href="@{/usuario/relatorios/equipe}">Ver por avaliador</a>
+            </span>
+        </div>
+    </div>
+
+    <!-- Fluxo das submissões -->
+    <section class="painel inteiro">
+        <h3>Submissões por etapa</h3>
+        <div class="fluxo-etapas">
+            <a th:each="e : ${p.etapas}" class="etapa" th:classappend="${e.status}"
+               th:href="@{/usuario/relatorios/submissoes(situacao=${e.status})}">
+                <span class="valor" th:text="${e.quantidade}">0</span>
+                <span class="rotulo" th:text="${e.descricao}">Etapa</span>
+            </a>
+        </div>
+    </section>
+
+    <!-- Relatório agregado por barema -->
+    <section class="painel inteiro">
+        <h3>Por barema</h3>
+        <p>Discentes vinculados a cada barema e a situação da submissão mais recente de cada um.</p>
+
+        <div th:if="${#lists.isEmpty(p.baremas)}" class="vazio">Nenhum barema cadastrado.</div>
+
+        <div class="tabela-rolagem" th:unless="${#lists.isEmpty(p.baremas)}">
+            <table class="tabela-relatorio">
+                <thead>
+                    <tr>
+                        <th>Barema</th>
+                        <th class="num">Exigência</th>
+                        <th class="num">Discentes</th>
+                        <th class="num">Sem submissão</th>
+                        <th class="num">Em andamento</th>
+                        <th class="num">Devolvidas</th>
+                        <th class="num">Concluídas</th>
+                        <th style="min-width:190px;">Cumprem o barema</th>
+                        <th class="num">Média de horas aprovadas</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="b : ${p.baremas}">
+                        <td>
+                            <a class="nome" th:href="@{/usuario/relatorios/discentes(barema=${b.id})}" th:text="${b.nome}">Barema</a>
+                        </td>
+                        <td class="num" th:text="|${b.horasExigidas} h · ${b.minimoCategorias} cat.|">200 h</td>
+                        <td class="num" th:text="${b.discentes}">0</td>
+                        <td class="num" th:text="${b.semSubmissao}">0</td>
+                        <td class="num" th:text="${b.emAberto}">0</td>
+                        <td class="num" th:text="${b.devolvidas}">0</td>
+                        <td class="num" th:text="${b.concluidas}">0</td>
+                        <td>
+                            <div class="progresso">
+                                <div class="medidor unico" th:title="|${b.baremaCumprido} de ${b.discentes} discentes|">
+                                    <span class="aprovado" th:style="|width:${b.percentualCumprido}%|"></span>
+                                </div>
+                                <div class="valor-progresso">
+                                    <strong th:text="|${b.percentualCumprido}%|">0%</strong>
+                                    <span th:text="|(${b.baremaCumprido} de ${b.discentes})|"></span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="num" th:text="|${b.mediaHorasAprovadas} h|">0 h</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Atalhos -->
+    <section class="atalhos">
+        <a class="atalho" th:href="@{/usuario/relatorios/discentes}">
+            <strong>Discentes</strong>
+            <span>Horas aprovadas e registradas de cada discente, com filtros por barema, turma, situação e cadastro.</span>
+        </a>
+        <a class="atalho" th:href="@{/usuario/relatorios/submissoes}">
+            <strong>Submissões</strong>
+            <span>Andamento por etapa, tempo de tramitação e quem atuou — filtre por usuário e papel.</span>
+        </a>
+        <a class="atalho" th:href="@{/usuario/relatorios/categorias}">
+            <strong>Categorias</strong>
+            <span>Onde os discentes mais e menos conseguem pontuar no barema.</span>
+        </a>
+        <a class="atalho" th:href="@{/usuario/relatorios/turmas}">
+            <strong>Turmas</strong>
+            <span>Integralização agrupada pelo ano e período de ingresso.</span>
+        </a>
+        <a class="atalho" th:href="@{/usuario/relatorios/equipe}">
+            <strong>Equipe</strong>
+            <span>Pré-análises, conferências, decisões e conclusões por usuário no período.</span>
+        </a>
+    </section>
+
+</main>
+
+<footer th:replace="~{usuario/relatorios/fragmentos :: rodape}"></footer>
+
+</body>
+</html>

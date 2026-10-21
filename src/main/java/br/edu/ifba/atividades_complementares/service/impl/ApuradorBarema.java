@@ -21,17 +21,22 @@ import lombok.RequiredArgsConstructor;
 /**
  * Confere um conjunto de atividades contra as exigências do barema.
  *
- * Existe como componente próprio porque a mesma conta é feita em três
+ * Existe como componente próprio porque a mesma conta é feita em vários
  * momentos com filtros diferentes: na triagem (atividades que ainda têm
- * comprovação), na análise e no parecer (atividades aprovadas). Manter um
- * único ponto de verdade evita que a tela mostre um número e a decisão
- * use outro.
+ * comprovação), na análise e no parecer (atividades aprovadas) e nos
+ * relatórios. Manter um único ponto de verdade evita que a tela mostre um
+ * número e a decisão use outro.
  */
 @Component
 @RequiredArgsConstructor
 public class ApuradorBarema {
 
     private final BaremaCategoriaRepository baremaCategoriaRepository;
+
+    /** Ordem em que as categorias aparecem no barema. */
+    private static final Comparator<BaremaCategoria> ORDEM_EXIBICAO =
+            Comparator.comparingInt(bc -> bc.getOrdemExibicao() == null
+                    ? Integer.MAX_VALUE : bc.getOrdemExibicao());
 
     /** Resultado da conferência contra o barema. */
     public record Resultado(
@@ -59,14 +64,37 @@ public class ApuradorBarema {
                             Predicate<RegistroAtividade> conta,
                             String rotuloVazio) {
         if (barema == null) {
-            return new Resultado(0, 0, 0, 0,
-                    List.of("O discente não possui barema vinculado."), List.of(), 0);
+            return semBarema();
+        }
+        return apurar(barema, categoriasDo(barema), registros, conta, rotuloVazio);
+    }
+
+    /** Categorias do barema, já na ordem de exibição. */
+    public List<BaremaCategoria> categoriasDo(Barema barema) {
+        List<BaremaCategoria> categorias =
+                new ArrayList<>(baremaCategoriaRepository.findByBaremaId(barema.getId()));
+        categorias.sort(ORDEM_EXIBICAO);
+        return categorias;
+    }
+
+    /**
+     * A mesma conferência, recebendo as categorias do barema já carregadas.
+     *
+     * Usada quando muitos discentes são apurados de uma vez, como nos
+     * relatórios: as categorias são lidas uma vez por barema, e não uma vez
+     * por discente. A regra é exatamente a mesma do método acima.
+     */
+    public Resultado apurar(Barema barema,
+                            List<BaremaCategoria> categoriasDoBarema,
+                            List<RegistroAtividade> registros,
+                            Predicate<RegistroAtividade> conta,
+                            String rotuloVazio) {
+        if (barema == null) {
+            return semBarema();
         }
 
-        List<BaremaCategoria> categoriasBarema =
-                new ArrayList<>(baremaCategoriaRepository.findByBaremaId(barema.getId()));
-        categoriasBarema.sort(Comparator.comparingInt(bc ->
-                bc.getOrdemExibicao() == null ? Integer.MAX_VALUE : bc.getOrdemExibicao()));
+        List<BaremaCategoria> categoriasBarema = new ArrayList<>(categoriasDoBarema);
+        categoriasBarema.sort(ORDEM_EXIBICAO);
 
         Map<UUID, List<RegistroAtividade>> porCategoria = new LinkedHashMap<>();
         int totalAtividades = 0;
@@ -140,5 +168,10 @@ public class ApuradorBarema {
             return tipo.getSubcategoria().getCategoria().getId();
         }
         return tipo.getCategoria() != null ? tipo.getCategoria().getId() : null;
+    }
+
+    private static Resultado semBarema() {
+        return new Resultado(0, 0, 0, 0,
+                List.of("O discente não possui barema vinculado."), List.of(), 0);
     }
 }

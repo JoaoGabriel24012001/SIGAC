@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="|${detalhe.nome} — Relatório individual|">Relatório individual — IFBA</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="stylesheet" th:href="@{/css/relatorios.css}">
+</head>
+<body>
+
+<header th:replace="~{usuario/relatorios/fragmentos :: navbar}"></header>
+
+<main class="container relatorio" th:with="d=${detalhe}">
+
+    <div th:replace="~{usuario/relatorios/fragmentos :: impressao('Relatório individual do discente')}"></div>
+
+    <div class="topo-relatorio">
+        <div>
+            <h2 th:text="${d.nome}">Nome do discente</h2>
+            <p>Relatório individual: situação diante do barema, categoria por categoria, com todas as
+               atividades e o histórico da submissão.</p>
+        </div>
+        <div class="acoes-relatorio">
+            <a th:href="@{/usuario/relatorios/discentes}" class="btn-acao">&larr; Relatório de discentes</a>
+            <button type="button" class="btn-acao" onclick="window.print()">Imprimir ou salvar em PDF</button>
+        </div>
+    </div>
+
+    <nav th:replace="~{usuario/relatorios/fragmentos :: abas('discentes')}"></nav>
+
+    <!-- Identificação -->
+    <section class="painel inteiro">
+        <h3>Identificação</h3>
+        <dl class="ficha">
+            <div><dt>Nome</dt><dd th:text="${d.nome}">Nome</dd></div>
+            <div><dt>Matrícula</dt><dd th:text="${d.matricula}">000</dd></div>
+            <div><dt>E-mail</dt><dd th:text="${d.email}">email</dd></div>
+            <div><dt>Telefone</dt><dd th:text="${d.telefone != null and !#strings.isEmpty(d.telefone)} ? ${d.telefone} : '—'">—</dd></div>
+            <div><dt>Turma de ingresso</dt><dd th:text="${d.turmaRotulo}">2021.1</dd></div>
+            <div><dt>Data de matrícula</dt>
+                <dd th:text="${d.dataMatricula != null} ? ${#temporals.format(d.dataMatricula, 'dd/MM/yyyy')} : 'Não informada'">—</dd></div>
+            <div><dt>Cadastro</dt><dd th:text="${d.cadastroCompleto} ? 'Completo' : 'Pré-cadastrado'">Completo</dd></div>
+            <div><dt>Barema</dt><dd th:text="${d.temBarema} ? ${d.baremaNome} : 'Sem barema vinculado'">Barema</dd></div>
+        </dl>
+    </section>
+
+    <!-- Números do barema -->
+    <section class="indicadores" th:if="${d.temBarema}">
+        <div class="indicador">
+            <span class="rotulo">Horas aprovadas</span>
+            <span class="valor">
+                <span th:text="${d.horasAprovadas}">0</span>
+                <small th:text="|de ${d.horasExigidas} h|">de 200 h</small>
+            </span>
+            <div class="medidor" style="margin-top:.35rem"
+                 th:title="|Aprovadas: ${d.horasAprovadas} h · Registradas: ${d.horasRegistradas} h|">
+                <span class="registrado" th:style="|width:${d.percentualRegistrado}%|"></span>
+                <span class="aprovado" th:style="|width:${d.percentualAprovado}%|"></span>
+            </div>
+            <span class="detalhe" th:text="|${d.horasRegistradas} h registradas, contando as pendentes|">registradas</span>
+        </div>
+        <div class="indicador">
+            <span class="rotulo">Categorias pontuadas</span>
+            <span class="valor">
+                <span th:text="${d.categoriasAprovadas}">0</span>
+                <small th:text="|(mínimo ${d.minimoCategorias})|">(mínimo 3)</small>
+            </span>
+            <span class="detalhe" th:text="|${d.categoriasRegistradas} com atividades registradas|">registradas</span>
+        </div>
+        <div class="indicador">
+            <span class="rotulo">Atividades</span>
+            <span class="valor" th:text="${d.totalAtividades}">0</span>
+            <span class="detalhe"
+                  th:text="|${d.aprovadas} aprovadas · ${d.pendentes} pendentes · ${d.devolvidas} devolvidas · ${d.rejeitadas} rejeitadas|">contagens</span>
+        </div>
+        <div class="indicador" th:classappend="${!d.baremaCumprido} ? 'atencao'">
+            <span class="rotulo">Situação no barema</span>
+            <span class="valor" th:text="${d.baremaCumprido} ? 'Cumprido' : 'Pendente'">Pendente</span>
+            <span class="detalhe" th:text="${d.baremaCumprido} ? 'Requisitos atendidos com as atividades aprovadas' : 'Ver pendências abaixo'">detalhe</span>
+        </div>
+    </section>
+
+    <section class="painel" th:if="${!#lists.isEmpty(d.pendencias) and !d.baremaCumprido}">
+        <h3>Pendências</h3>
+        <ul class="pendencias">
+            <li th:each="pend : ${d.pendencias}" th:text="${pend}">Pendência</li>
+        </ul>
+    </section>
+
+    <!-- Categoria por categoria -->
+    <section class="painel inteiro" th:if="${d.temBarema}">
+        <h3>Por categoria do barema</h3>
+        <div class="legenda-medidor" aria-hidden="true">
+            <span><i class="aprovado"></i> horas aprovadas</span>
+            <span><i class="registrado"></i> registradas, ainda pendentes de análise</span>
+        </div>
+        <div class="tabela-rolagem">
+            <table class="tabela-relatorio">
+                <thead>
+                    <tr>
+                        <th>Categoria</th>
+                        <th style="min-width:200px;">Horas aprovadas / teto</th>
+                        <th class="num">Registradas</th>
+                        <th class="num">Atividades</th>
+                        <th class="num">Aprovadas</th>
+                        <th class="num">Pendentes</th>
+                        <th class="num">Rejeitadas</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="c : ${d.categorias}">
+                        <td>
+                            <span class="nome" th:text="${c.nome}">Categoria</span>
+                            <div th:if="${c.pontuada}"><span class="selo ok">&#10003; pontuada</span></div>
+                        </td>
+                        <td>
+                            <div class="progresso">
+                                <div class="medidor"
+                                     th:title="|Aprovadas: ${c.horasAprovadas} h · Registradas: ${c.horasRegistradas} h · Teto: ${c.teto} h|">
+                                    <span class="registrado" th:style="|width:${c.percentualRegistrado}%|"></span>
+                                    <span class="aprovado" th:style="|width:${c.percentualAprovado}%|"></span>
+                                </div>
+                                <div class="valor-progresso">
+                                    <strong th:text="${c.horasAprovadas}">0</strong> / <span th:text="${c.teto}">0</span> h
+                                    <span class="sub" th:if="${c.excedente > 0}"
+                                          th:text="|· ${c.excedente} h acima do teto não contam|">excedente</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="num" th:text="|${c.horasRegistradas} h|">0 h</td>
+                        <td class="num" th:text="${c.atividades}" th:classappend="${c.atividades == 0} ? 'zero'">0</td>
+                        <td class="num" th:text="${c.aprovadas}" th:classappend="${c.aprovadas == 0} ? 'zero'">0</td>
+                        <td class="num" th:text="${c.emAnalise}" th:classappend="${c.emAnalise == 0} ? 'zero'">0</td>
+                        <td class="num" th:text="${c.rejeitadas}" th:classappend="${c.rejeitadas == 0} ? 'zero'">0</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Atividades -->
+    <section class="painel">
+        <h3 th:text="|Atividades registradas (${d.totalAtividades})|">Atividades</h3>
+        <div th:if="${#lists.isEmpty(d.atividades)}" class="vazio">Nenhuma atividade registrada.</div>
+        <div class="tabela-rolagem" th:unless="${#lists.isEmpty(d.atividades)}">
+            <table class="tabela-relatorio">
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Categoria e tipo</th>
+                        <th>Descrição</th>
+                        <th class="num">Horas</th>
+                        <th>Situação</th>
+                        <th>Última decisão</th>
+                        <th class="num">Comprovantes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="a : ${d.atividades}">
+                        <td style="white-space:nowrap">
+                            <span th:text="${#temporals.format(a.dataInicio, 'dd/MM/yyyy')}">00/00/0000</span>
+                            <div class="sub" th:if="${a.periodo}"
+                                 th:text="|até ${#temporals.format(a.dataFim, 'dd/MM/yyyy')}|">até</div>
+                        </td>
+                        <td>
+                            <div class="sub" th:text="${a.categoria}">Categoria</div>
+                            <div th:text="${a.tipo}">Tipo</div>
+                        </td>
+                        <td>
+                            <span th:text="${a.descricao}">Descrição</span>
+                            <div class="sub" th:if="${a.utilizacoes > 1}"
+                                 th:text="|${a.utilizacoes} utilizações|">utilizações</div>
+                        </td>
+                        <td class="num" th:text="|${a.horas} h|">0 h</td>
+                        <td>
+                            <span class="situacao" th:classappend="${a.status}"
+                                  th:text="${a.statusDescricao}">Situação</span>
+                            <div class="sub" th:if="${a.corrigida}"
+                                 th:text="|corrigida por ${a.corrigidoPor}|">corrigida</div>
+                        </td>
+                        <td>
+                            <th:block th:if="${a.decididoPor != null}">
+                                <div th:text="${a.decididoPor}">Avaliador</div>
+                                <div class="sub" th:if="${a.decididoEm != null}"
+                                     th:text="${#temporals.format(a.decididoEm, 'dd/MM/yyyy HH:mm')}">data</div>
+                            </th:block>
+                            <span th:if="${a.decididoPor == null}" class="muted">—</span>
+                            <div class="sub" th:if="${a.observacao != null and !#strings.isEmpty(a.observacao)}"
+                                 th:text="|“${a.observacao}”|">observação</div>
+                        </td>
+                        <td class="num">
+                            <span th:text="${a.comprovantes}">0</span>
+                            <div class="sub" th:if="${a.comprovantesRejeitados > 0}"
+                                 th:text="|${a.comprovantesRejeitados} rejeitado(s)|">rejeitados</div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Histórico da submissão -->
+    <section class="painel">
+        <h3>Submissão</h3>
+        <div th:if="${#lists.isEmpty(d.submissoes)}" class="vazio">O discente ainda não enviou submissão.</div>
+        <div class="tabela-rolagem" th:unless="${#lists.isEmpty(d.submissoes)}">
+            <table class="tabela-relatorio">
+                <thead>
+                    <tr>
+                        <th>Enviada em</th>
+                        <th>Situação</th>
+                        <th>Pré-análise</th>
+                        <th>Conferência</th>
+                        <th>Comissão</th>
+                        <th>Encerramento</th>
+                        <th>Parecer</th>
+                        <th class="nao-imprimir"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="s : ${d.submissoes}">
+                        <td>
+                            <span th:text="${#temporals.format(s.enviadaEm, 'dd/MM/yyyy HH:mm')}">data</span>
+                            <div class="sub" th:text="|${s.horasNoEnvio} h · ${s.totalAtividades} atividades no envio|">envio</div>
+                        </td>
+                        <td><span class="situacao" th:classappend="${s.status}" th:text="${s.statusDescricao}">Situação</span></td>
+                        <td>
+                            <th:block th:if="${s.preAnalisePor != null}">
+                                <div th:text="${s.preAnalisePor}">Nome</div>
+                                <div class="sub" th:text="${#temporals.format(s.preAnaliseEm, 'dd/MM/yyyy HH:mm')}">data</div>
+                            </th:block>
+                            <span th:if="${s.preAnalisePor == null}" class="muted">—</span>
+                        </td>
+                        <td>
+                            <th:block th:if="${s.conferenciaPor != null}">
+                                <div th:text="${s.conferenciaPor}">Nome</div>
+                                <div class="sub" th:text="${#temporals.format(s.conferenciaEm, 'dd/MM/yyyy HH:mm')}">data</div>
+                            </th:block>
+                            <span th:if="${s.conferenciaPor == null}" class="muted">—</span>
+                        </td>
+                        <td>
+                            <ul class="comissao" th:unless="${#lists.isEmpty(s.comissao)}">
+                                <li th:each="m : ${s.comissao}">
+                                    <span th:text="${m.nome}">Avaliador</span>:
+                                    <span th:if="${m.concluida}"
+                                          th:text="|concluiu em ${#temporals.format(m.concluidaEm, 'dd/MM/yyyy')}|">concluiu</span>
+                                    <span th:if="${m.dispensado}" th:text="|dispensado (${m.motivoDispensa})|">dispensado</span>
+                                    <span th:if="${m.pendente}" class="muted">pendente</span>
+                                </li>
+                            </ul>
+                            <span th:if="${#lists.isEmpty(s.comissao)}" class="muted">Não formada</span>
+                        </td>
+                        <td>
+                            <th:block th:if="${s.encerradaEm != null}">
+                                <div th:text="${s.encerradaPor != null} ? ${s.encerradaPor} : '—'">Nome</div>
+                                <div class="sub" th:text="${#temporals.format(s.encerradaEm, 'dd/MM/yyyy HH:mm')}">data</div>
+                            </th:block>
+                            <span th:if="${s.encerradaEm == null}" class="muted">—</span>
+                        </td>
+                        <td>
+                            <span th:if="${s.temCodigo}" class="codigo" th:text="${s.codigoParecer}">XXXX</span>
+                            <div class="sub" th:if="${s.temParecer}"
+                                 th:text="|emitido em ${#temporals.format(s.parecerEmitidoEm, 'dd/MM/yyyy')}|">emitido</div>
+                            <span th:unless="${s.temParecer}" class="muted">—</span>
+                        </td>
+                        <td class="nao-imprimir">
+                            <a class="btn-ir claro" th:href="@{/usuario/submissoes/{id}(id=${s.id})}">Abrir</a>
+                            <a th:if="${s.temParecer}" class="btn-ir claro"
+                               th:href="@{/usuario/submissoes/{id}/parecer(id=${s.id})}">Parecer</a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</main>
+
+<footer th:replace="~{usuario/relatorios/fragmentos :: rodape}"></footer>
+
+</body>
+</html>

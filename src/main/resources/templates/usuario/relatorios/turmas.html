@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relatório por turma — IFBA</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="stylesheet" th:href="@{/css/relatorios.css}">
+</head>
+<body>
+
+<header th:replace="~{usuario/relatorios/fragmentos :: navbar}"></header>
+
+<main class="container relatorio" th:with="r=${relatorio}">
+
+    <div th:if="${erro}" class="alerta alerta-erro" th:text="${erro}"></div>
+
+    <div th:replace="~{usuario/relatorios/fragmentos :: impressao('Relatório por turma de ingresso')}"></div>
+
+    <div class="topo-relatorio">
+        <div>
+            <h2>Turmas</h2>
+            <p>Integralização agrupada pelo ano e período de ingresso. Ajuda a ver quais turmas estão mais
+               perto (ou mais longe) de cumprir as atividades complementares.</p>
+        </div>
+        <div th:replace="~{usuario/relatorios/fragmentos :: acoes(@{/usuario/relatorios/turmas/exportar} + ${filtro.query()})}"></div>
+    </div>
+
+    <nav th:replace="~{usuario/relatorios/fragmentos :: abas('turmas')}"></nav>
+
+    <form class="filtros-relatorio" method="get" th:action="@{/usuario/relatorios/turmas}">
+        <div class="campo-filtro largo">
+            <label for="barema">Barema</label>
+            <select id="barema" name="barema">
+                <option value="">Todos</option>
+                <option th:each="b : ${opcoes.baremas}" th:value="${b.valor}" th:text="${b.rotulo}"
+                        th:selected="${filtro.barema == b.valor}">Barema</option>
+                <option value="SEM" th:selected="${filtro.barema == 'SEM'}">Sem barema vinculado</option>
+            </select>
+        </div>
+        <div class="botoes-filtro">
+            <button type="submit" class="btn btn-primario btn-sm">Aplicar filtros</button>
+            <a th:if="${filtro.algumFiltro()}" th:href="@{/usuario/relatorios/turmas}"
+               class="btn btn-secundario btn-sm">Limpar</a>
+        </div>
+    </form>
+
+    <p th:replace="~{usuario/relatorios/fragmentos :: recorte}"></p>
+
+    <div th:if="${#lists.isEmpty(r.linhas)}" class="vazio">
+        <p>Nenhum discente encontrado com os filtros aplicados.</p>
+    </div>
+
+    <th:block th:unless="${#lists.isEmpty(r.linhas)}">
+        <div class="tabela-rolagem">
+            <table class="tabela-relatorio">
+                <thead>
+                    <tr>
+                        <th>Turma de ingresso</th>
+                        <th class="num">Discentes</th>
+                        <th class="num">Sem atividades</th>
+                        <th class="num">Sem submissão</th>
+                        <th class="num">Em andamento</th>
+                        <th class="num">Devolvidas</th>
+                        <th class="num">Concluídas</th>
+                        <th style="min-width:200px;">Cumprem o barema</th>
+                        <th class="num">Média de horas aprovadas</th>
+                        <th class="num">Média de horas registradas</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="t : ${r.linhas}">
+                        <td>
+                            <a class="nome"
+                               th:href="${filtro.barema != null and !#strings.isEmpty(filtro.barema)}
+                                        ? @{/usuario/relatorios/discentes(turma=${t.turma}, barema=${filtro.barema})}
+                                        : @{/usuario/relatorios/discentes(turma=${t.turma})}"
+                               th:text="${t.turmaRotulo}">2021.1</a>
+                        </td>
+                        <td class="num" th:text="${t.discentes}">0</td>
+                        <td class="num" th:text="${t.semAtividades}" th:classappend="${t.semAtividades == 0} ? 'zero'">0</td>
+                        <td class="num" th:text="${t.discentes - t.comSubmissao}"
+                            th:classappend="${t.discentes - t.comSubmissao == 0} ? 'zero'">0</td>
+                        <td class="num" th:text="${t.emAberto}" th:classappend="${t.emAberto == 0} ? 'zero'">0</td>
+                        <td class="num" th:text="${t.devolvidas}" th:classappend="${t.devolvidas == 0} ? 'zero'">0</td>
+                        <td class="num" th:text="${t.concluidas}" th:classappend="${t.concluidas == 0} ? 'zero'">0</td>
+                        <td>
+                            <div class="progresso" th:if="${t.comBarema > 0}">
+                                <div class="medidor unico" th:title="|${t.baremaCumprido} de ${t.comBarema} discentes com barema|">
+                                    <span class="aprovado" th:style="|width:${t.percentualCumprido}%|"></span>
+                                </div>
+                                <div class="valor-progresso">
+                                    <strong th:text="|${t.percentualCumprido}%|">0%</strong>
+                                    <span th:text="|(${t.baremaCumprido} de ${t.comBarema})|">(0 de 0)</span>
+                                </div>
+                            </div>
+                            <span th:unless="${t.comBarema > 0}" class="muted">Sem barema</span>
+                        </td>
+                        <td class="num" th:text="${t.comBarema > 0} ? |${t.mediaHorasAprovadas} h| : '—'">0 h</td>
+                        <td class="num" th:text="${t.comBarema > 0} ? |${t.mediaHorasRegistradas} h| : '—'">0 h</td>
+                    </tr>
+                </tbody>
+                <tfoot th:with="t=${r.total}">
+                    <tr>
+                        <td>Total</td>
+                        <td class="num" th:text="${t.discentes}">0</td>
+                        <td class="num" th:text="${t.semAtividades}">0</td>
+                        <td class="num" th:text="${t.discentes - t.comSubmissao}">0</td>
+                        <td class="num" th:text="${t.emAberto}">0</td>
+                        <td class="num" th:text="${t.devolvidas}">0</td>
+                        <td class="num" th:text="${t.concluidas}">0</td>
+                        <td th:text="|${t.percentualCumprido}% (${t.baremaCumprido} de ${t.comBarema})|">0%</td>
+                        <td class="num" th:text="|${t.mediaHorasAprovadas} h|">0 h</td>
+                        <td class="num" th:text="|${t.mediaHorasRegistradas} h|">0 h</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <p class="nota">
+            A turma vem do início da matrícula — ano e período de ingresso, no padrão do SUAP (202111190007 = 2021.1) —
+            ou, quando a matrícula não segue esse padrão, da data de matrícula importada (janeiro a junho = período 1).
+            As médias consideram apenas os discentes com barema vinculado.
+        </p>
+    </th:block>
+
+</main>
+
+<footer th:replace="~{usuario/relatorios/fragmentos :: rodape}"></footer>
+
+</body>
+</html>

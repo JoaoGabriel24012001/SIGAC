@@ -517,7 +517,7 @@
 
         <div class="rodape" th:if="${parecer.parcial}">
             Prévia gerada em
-            <span th:text="${#temporals.format(parecer.emitidoEm, 'dd/MM/yyyy \\'às\\' HH:mm')}">00/00</span>
+            <span th:text="|${#temporals.format(parecer.emitidoEm, 'dd/MM/yyyy')} às ${#temporals.format(parecer.emitidoEm, 'HH:mm')}|">00/00</span>
             para acompanhamento da comissão avaliadora. Não substitui o parecer
             definitivo, emitido apenas ao final da análise, e por isso não possui
             código de verificação.

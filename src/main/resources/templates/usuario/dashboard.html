@@ -64,6 +64,12 @@
             <a th:href="@{/usuario/submissoes}" class="btn btn-primario">Acessar</a>
         </div>
 
+        <div class="card" sec:authorize="hasAnyRole('COORDENADOR', 'AVALIADOR')">
+            <h3>Relatórios</h3>
+            <p>Acompanhe a integralização dos discentes, o andamento das submissões e a atuação da equipe.</p>
+            <a th:href="@{/usuario/relatorios}" class="btn btn-primario">Acessar</a>
+        </div>
+
     </section>
 
 </main>

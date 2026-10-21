@@ -1,0 +1,418 @@
+/* =============================================
+   Relatórios (RF17)
+   Complementa o main.css; usado só nas telas de /usuario/relatorios.
+   ============================================= */
+
+.container.relatorio { max-width: 1280px; }
+
+.relatorio h2 { color: #1a3a6b; font-size: 1.45rem; margin: 0 0 .2rem; }
+.relatorio h3 { color: #1a3a6b; font-size: 1.02rem; margin: 0 0 .75rem; }
+
+.topo-relatorio {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+}
+.topo-relatorio p { color: #6b7280; font-size: .9rem; margin: 0; max-width: 720px; }
+
+/* ── Abas entre os relatórios ───────────────── */
+.abas {
+    display: flex;
+    gap: .25rem;
+    flex-wrap: wrap;
+    border-bottom: 1px solid #d9dee5;
+    margin-bottom: 1.25rem;
+}
+.abas a {
+    padding: .55rem .95rem;
+    font-size: .88rem;
+    color: #4b5563;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.abas a:hover { color: #1a3a6b; background: #eef2f7; border-radius: 6px 6px 0 0; }
+.abas a.ativa { color: #1a3a6b; font-weight: 600; border-bottom-color: #1a3a6b; }
+
+/* ── Ações (exportar / imprimir) ────────────── */
+.acoes-relatorio { display: flex; gap: .5rem; flex-wrap: wrap; }
+.btn-acao {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    color: #1a3a6b;
+    border-radius: 6px;
+    padding: .45rem .85rem;
+    font-size: .84rem;
+    font-family: inherit;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.btn-acao:hover { background: #f1f5f9; text-decoration: none; }
+
+/* ── Filtros ────────────────────────────────── */
+.filtros-relatorio {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: .75rem .9rem;
+    align-items: end;
+    background: #fff;
+    border: 1px solid #e2e5ea;
+    border-radius: 10px;
+    padding: 1rem 1.1rem;
+    margin-bottom: 1.25rem;
+}
+.campo-filtro { display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+.campo-filtro.largo { grid-column: span 2; }
+.campo-filtro label { font-size: .74rem; font-weight: 600; color: #4b5563; }
+.campo-filtro input,
+.campo-filtro select {
+    width: 100%;
+    padding: .48rem .6rem;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    font-size: .86rem;
+    font-family: inherit;
+    background: #fff;
+    color: #1f2937;
+}
+.campo-filtro input:focus,
+.campo-filtro select:focus {
+    outline: none;
+    border-color: #1a3a6b;
+    box-shadow: 0 0 0 2px rgba(26, 58, 107, .14);
+}
+.botoes-filtro { display: flex; gap: .5rem; align-items: center; }
+
+.recorte {
+    font-size: .8rem;
+    color: #4b5563;
+    margin: -.6rem 0 1.1rem;
+}
+.recorte strong { color: #1f2937; font-weight: 600; }
+
+/* ── Indicadores ────────────────────────────── */
+.indicadores {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: .85rem;
+    margin-bottom: 1.4rem;
+}
+.indicador {
+    background: #fff;
+    border: 1px solid #e2e5ea;
+    border-radius: 10px;
+    padding: .9rem 1.05rem;
+    display: flex;
+    flex-direction: column;
+    gap: .15rem;
+    color: inherit;
+    text-decoration: none;
+}
+a.indicador:hover { border-color: #94a3b8; text-decoration: none; }
+.indicador .rotulo { font-size: .78rem; color: #6b7280; }
+.indicador .valor { font-size: 1.75rem; font-weight: 600; color: #111827; line-height: 1.2; }
+.indicador .valor small { font-size: .95rem; font-weight: 500; color: #4b5563; }
+.indicador .detalhe { font-size: .76rem; color: #6b7280; }
+.indicador.atencao { border-color: #f6c56f; background: #fffbeb; }
+.indicador.atencao .valor { color: #92400e; }
+
+/* Etapas do fluxo, lado a lado */
+.fluxo-etapas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: .6rem;
+    margin-bottom: 1.4rem;
+}
+.etapa {
+    background: #fff;
+    border: 1px solid #e2e5ea;
+    border-left: 4px solid #cbd5e1;
+    border-radius: 8px;
+    padding: .7rem .85rem;
+    text-decoration: none;
+    color: inherit;
+}
+.etapa:hover { border-color: #94a3b8; text-decoration: none; }
+.etapa .valor { font-size: 1.45rem; font-weight: 600; color: #111827; display: block; }
+.etapa .rotulo { font-size: .78rem; color: #4b5563; }
+.etapa.PRE_ANALISE { border-left-color: #3b82f6; }
+.etapa.EM_CONFERENCIA { border-left-color: #f97316; }
+.etapa.EM_ANALISE { border-left-color: #d97706; }
+.etapa.DEVOLVIDA { border-left-color: #dc2626; }
+.etapa.CONCLUIDA { border-left-color: #16a34a; }
+
+/* ── Painéis e tabelas ──────────────────────── */
+.painel {
+    background: #fff;
+    border: 1px solid #e2e5ea;
+    border-radius: 10px;
+    padding: 1.1rem 1.15rem;
+    margin-bottom: 1.25rem;
+}
+.painel > p { font-size: .85rem; color: #6b7280; margin: -.4rem 0 .8rem; }
+
+.tabela-rolagem {
+    width: 100%;
+    overflow-x: auto;
+    background: #fff;
+    border: 1px solid #e2e5ea;
+    border-radius: 10px;
+}
+.tabela-relatorio { width: 100%; border-collapse: collapse; font-size: .84rem; }
+.tabela-relatorio th {
+    background: #f9fafb;
+    text-align: left;
+    font-size: .74rem;
+    font-weight: 600;
+    color: #374151;
+    padding: .65rem .75rem;
+    border-bottom: 1px solid #e2e5ea;
+    vertical-align: bottom;
+}
+.tabela-relatorio thead tr.grupo th {
+    text-align: center;
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: #6b7280;
+    border-bottom: 1px solid #eef0f3;
+    padding: .45rem .75rem;
+}
+.tabela-relatorio td {
+    padding: .6rem .75rem;
+    border-bottom: 1px solid #f1f3f5;
+    vertical-align: top;
+    color: #1f2937;
+}
+.tabela-relatorio tbody tr:hover { background: #fafbfc; }
+.tabela-relatorio tbody tr:last-child td { border-bottom: none; }
+.tabela-relatorio .num { text-align: right; font-variant-numeric: tabular-nums; }
+.tabela-relatorio td.num { white-space: nowrap; }
+.tabela-relatorio.compacta th,
+.tabela-relatorio.compacta td { padding-left: .5rem; padding-right: .5rem; }
+.tabela-relatorio tfoot td {
+    font-weight: 600;
+    border-top: 1px solid #d1d5db;
+    background: #f9fafb;
+    padding: .6rem .75rem;
+}
+.tabela-relatorio .separador { border-left: 1px solid #eef0f3; }
+.tabela-relatorio .zero { color: #c0c4ca; }
+
+.nome { font-weight: 500; color: #111827; }
+.sub { font-size: .74rem; color: #6b7280; line-height: 1.45; }
+.muted { color: #9ca3af; }
+.codigo { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: .02em; white-space: nowrap; }
+
+.vazio {
+    text-align: center;
+    padding: 2.5rem 1rem;
+    color: #6b7280;
+    background: #fff;
+    border: 1px solid #e2e5ea;
+    border-radius: 10px;
+}
+
+.btn-ir {
+    background: #1a3a6b;
+    color: #fff;
+    border-radius: 5px;
+    padding: .32rem .75rem;
+    font-size: .76rem;
+    text-decoration: none;
+    display: inline-block;
+    white-space: nowrap;
+}
+.btn-ir:hover { background: #16325c; text-decoration: none; }
+.btn-ir.claro { background: #fff; color: #1a3a6b; border: 1px solid #cbd5e1; }
+.btn-ir.claro:hover { background: #f1f5f9; }
+
+/* ── Situações (mesmas cores da tela de submissões) ── */
+.situacao {
+    display: inline-block;
+    padding: .16rem .55rem;
+    border-radius: 12px;
+    font-size: .72rem;
+    font-weight: 500;
+    white-space: nowrap;
+    background: #f3f4f6;
+    color: #4b5563;
+}
+.situacao.PRE_ANALISE { background: #dbeafe; color: #1e40af; }
+.situacao.EM_CONFERENCIA { background: #ffedd5; color: #9a3412; }
+.situacao.EM_ANALISE { background: #fef3c7; color: #92400e; }
+.situacao.DEVOLVIDA { background: #fee2e2; color: #991b1b; }
+.situacao.CONCLUIDA { background: #dcfce7; color: #166534; }
+/* Situação das atividades */
+.situacao.PENDENTE { background: #f3f4f6; color: #374151; }
+.situacao.APROVADA { background: #dcfce7; color: #166534; }
+.situacao.REJEITADA { background: #fee2e2; color: #991b1b; }
+
+.selo {
+    display: inline-flex;
+    align-items: center;
+    gap: .25rem;
+    font-size: .72rem;
+    font-weight: 600;
+    padding: .1rem .5rem;
+    border-radius: 10px;
+    white-space: nowrap;
+}
+.selo.ok { background: #dcfce7; color: #166534; }
+.selo.atencao { background: #fef3c7; color: #92400e; }
+.selo.neutro { background: #f3f4f6; color: #4b5563; }
+
+/* ── Medidores ──────────────────────────────── */
+/* Faixa clara = registrado (inclui pendentes); faixa escura = aprovado. */
+.progresso { display: flex; flex-direction: column; gap: .3rem; min-width: 170px; }
+.medidor {
+    position: relative;
+    height: 8px;
+    border-radius: 4px;
+    background: #e7f1e9;
+    overflow: hidden;
+}
+.medidor span {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    border-radius: 4px;
+}
+.medidor .registrado { background: #a8d5b2; }
+.medidor .aprovado { background: #1f7a35; }
+.medidor.unico .aprovado { background: #1a3a6b; }
+.medidor.unico { background: #e6ebf3; }
+.valor-progresso { font-size: .78rem; color: #374151; font-variant-numeric: tabular-nums; }
+.valor-progresso strong { font-size: .86rem; color: #111827; }
+
+.legenda-medidor {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    font-size: .74rem;
+    color: #4b5563;
+    margin: 0 0 .6rem;
+}
+.legenda-medidor span { display: inline-flex; align-items: center; gap: .35rem; }
+.legenda-medidor i { display: inline-block; width: 14px; height: 8px; border-radius: 3px; }
+.legenda-medidor i.aprovado { background: #1f7a35; }
+.legenda-medidor i.registrado { background: #a8d5b2; }
+
+.nota {
+    font-size: .76rem;
+    color: #6b7280;
+    margin: .6rem .2rem 0;
+    line-height: 1.5;
+}
+
+/* ── Atalhos da visão geral ─────────────────── */
+.atalhos {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: .85rem;
+}
+.atalho {
+    background: #fff;
+    border: 1px solid #e2e5ea;
+    border-radius: 10px;
+    padding: 1rem 1.1rem;
+    color: inherit;
+    text-decoration: none;
+    display: flex;
+    flex-direction: column;
+    gap: .3rem;
+}
+.atalho:hover { border-color: #94a3b8; text-decoration: none; }
+.atalho strong { color: #1a3a6b; font-size: .95rem; }
+.atalho span { font-size: .82rem; color: #6b7280; }
+
+.avisos { display: grid; gap: .6rem; margin-bottom: 1.4rem; }
+.aviso {
+    display: flex;
+    gap: .6rem;
+    align-items: baseline;
+    background: #fffbeb;
+    border: 1px solid #fcd34d;
+    color: #78350f;
+    border-radius: 8px;
+    padding: .65rem .9rem;
+    font-size: .86rem;
+}
+.aviso a { color: #78350f; font-weight: 600; text-decoration: underline; }
+
+/* ── Detalhe do discente ────────────────────── */
+.ficha {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: .6rem 1.2rem;
+    font-size: .86rem;
+}
+.ficha dt { font-size: .72rem; color: #6b7280; font-weight: 600; }
+.ficha dd { margin: 0; color: #111827; }
+.pendencias { margin: 0; padding-left: 1.1rem; font-size: .86rem; color: #92400e; }
+.pendencias li { margin-bottom: .2rem; }
+.comissao { list-style: none; padding: 0; margin: 0; font-size: .76rem; line-height: 1.55; }
+.comissao li::before { content: "• "; color: #9ca3af; }
+
+/* ── Cabeçalho que só aparece na impressão ──── */
+.cabecalho-impressao { display: none; }
+
+@media (max-width: 720px) {
+    .campo-filtro.largo { grid-column: auto; }
+    .topo-relatorio { flex-direction: column; }
+}
+
+/* =============================================
+   Impressão / PDF
+   ============================================= */
+@media print {
+    @page { size: A4 landscape; margin: 11mm 10mm; }
+
+    body { background: #fff; font-size: 10pt; }
+    header, footer, .abas, .filtros-relatorio, .acoes-relatorio, .nao-imprimir,
+    .alerta, .recorte { display: none !important; }
+
+    .container, .container.relatorio { max-width: none; padding: 0; margin: 0; }
+    .topo-relatorio p { display: none; }
+    .topo-relatorio h2 { display: none; }
+
+    .cabecalho-impressao {
+        display: block;
+        border-bottom: 1.5px solid #1a3a6b;
+        padding-bottom: 6pt;
+        margin-bottom: 10pt;
+    }
+    .cabecalho-impressao .instituicao { font-size: 8.5pt; color: #374151; }
+    .cabecalho-impressao h1 { font-size: 14pt; color: #1a3a6b; margin: 2pt 0; }
+    .cabecalho-impressao p { font-size: 8.5pt; color: #374151; margin: 1pt 0; }
+
+    .indicadores, .fluxo-etapas { gap: 6pt; margin-bottom: 10pt; }
+    .indicador, .etapa, .painel, .tabela-rolagem, .atalho {
+        border-color: #cfd4da;
+        box-shadow: none;
+    }
+    .indicador, .etapa, .ficha > div, .inteiro { break-inside: avoid; }
+    .painel h3 { break-after: avoid; }
+    .indicador .valor { font-size: 14pt; }
+    .tabela-rolagem { overflow: visible; border-radius: 0; }
+    .tabela-relatorio { font-size: 8pt; }
+    .tabela-relatorio th, .tabela-relatorio td { padding: 3pt 5pt; }
+    .tabela-relatorio thead { display: table-header-group; }
+    .tabela-relatorio tr { break-inside: avoid; }
+    .atalhos { display: none; }
+
+    .medidor, .medidor span, .situacao, .selo, .etapa, .legenda-medidor i, .indicador.atencao {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+    a { color: inherit; text-decoration: none; }
+}

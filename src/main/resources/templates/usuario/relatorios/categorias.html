@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relatório por categoria — IFBA</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="stylesheet" th:href="@{/css/relatorios.css}">
+</head>
+<body>
+
+<header th:replace="~{usuario/relatorios/fragmentos :: navbar}"></header>
+
+<main class="container relatorio" th:with="r=${relatorio}">
+
+    <div th:if="${erro}" class="alerta alerta-erro" th:text="${erro}"></div>
+
+    <div th:replace="~{usuario/relatorios/fragmentos :: impressao('Relatório por categoria de atividade')}"></div>
+
+    <div class="topo-relatorio">
+        <div>
+            <h2>Categorias</h2>
+            <p>Em quais categorias do barema os discentes conseguem pontuar com atividades aprovadas — e em
+               quais têm mais dificuldade. O índice é a parcela dos discentes do recorte que pontuaram na categoria.</p>
+        </div>
+        <div th:replace="~{usuario/relatorios/fragmentos :: acoes(@{/usuario/relatorios/categorias/exportar} + ${filtro.query()})}"></div>
+    </div>
+
+    <nav th:replace="~{usuario/relatorios/fragmentos :: abas('categorias')}"></nav>
+
+    <form class="filtros-relatorio" method="get" th:action="@{/usuario/relatorios/categorias}">
+        <div class="campo-filtro largo">
+            <label for="barema">Barema</label>
+            <select id="barema" name="barema">
+                <option th:each="b : ${opcoes.baremas}" th:value="${b.valor}" th:text="${b.rotulo}"
+                        th:selected="${r.baremaId != null and r.baremaId.toString() == b.valor}">Barema</option>
+            </select>
+        </div>
+        <div class="campo-filtro">
+            <label for="turma">Turma de ingresso</label>
+            <select id="turma" name="turma">
+                <option value="">Todas</option>
+                <option th:each="t : ${opcoes.turmas}" th:value="${t.valor}" th:text="${t.rotulo}"
+                        th:selected="${filtro.turma == t.valor}">2021.1</option>
+            </select>
+        </div>
+        <div class="campo-filtro">
+            <label for="ordem">Ordenar por</label>
+            <select id="ordem" name="ordem">
+                <option value="">Menor índice primeiro</option>
+                <option value="barema" th:selected="${filtro.ordem == 'barema'}">Ordem do barema</option>
+            </select>
+        </div>
+        <div class="botoes-filtro">
+            <button type="submit" class="btn btn-primario btn-sm">Aplicar filtros</button>
+            <a th:if="${filtro.algumFiltro()}" th:href="@{/usuario/relatorios/categorias}"
+               class="btn btn-secundario btn-sm">Limpar</a>
+        </div>
+    </form>
+
+    <p th:replace="~{usuario/relatorios/fragmentos :: recorte}"></p>
+
+    <div th:if="${r.baremaId == null}" class="vazio">
+        <p>Nenhum barema cadastrado.</p>
+    </div>
+
+    <th:block th:if="${r.baremaId != null}">
+        <section class="indicadores">
+            <div class="indicador">
+                <span class="rotulo">Barema</span>
+                <span class="valor" style="font-size:1.05rem" th:text="${r.baremaNome}">Barema</span>
+                <span class="detalhe" th:text="|${#lists.size(r.linhas)} categoria(s)|">categorias</span>
+            </div>
+            <div class="indicador">
+                <span class="rotulo">Discentes no recorte</span>
+                <span class="valor" th:text="${r.discentes}">0</span>
+                <span class="detalhe">vinculados a este barema</span>
+            </div>
+            <div class="indicador">
+                <span class="rotulo">Atingiram o mínimo de categorias</span>
+                <span class="valor">
+                    <span th:text="${r.comMinimoAtingido}">0</span>
+                    <small th:text="|(${r.percentualMinimoAtingido}%)|">(0%)</small>
+                </span>
+                <span class="detalhe" th:text="|mínimo de ${r.minimoCategorias} categoria(s) pontuada(s)|">mínimo</span>
+            </div>
+        </section>
+
+        <div th:if="${r.discentes == 0}" class="vazio" style="margin-bottom:1rem">
+            <p>Nenhum discente deste barema no recorte escolhido.</p>
+        </div>
+
+        <div class="tabela-rolagem" th:unless="${r.vazio}">
+            <table class="tabela-relatorio">
+                <thead>
+                    <tr>
+                        <th>Categoria</th>
+                        <th class="num">Teto</th>
+                        <th style="min-width:210px;">Índice — discentes que pontuaram</th>
+                        <th class="num">No teto</th>
+                        <th class="num">Atividades</th>
+                        <th class="num">Aprovadas</th>
+                        <th class="num">Pendentes</th>
+                        <th class="num">Rejeitadas</th>
+                        <th class="num">Taxa de aprovação</th>
+                        <th class="num">Horas aproveitadas</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="c : ${r.linhas}">
+                        <td>
+                            <span class="nome" th:text="${c.categoria}">Categoria</span>
+                            <div th:if="${c.menorIndice}"><span class="selo atencao">&#9660; menor índice</span></div>
+                        </td>
+                        <td class="num" th:text="|${c.teto} h|">0 h</td>
+                        <td>
+                            <div class="progresso">
+                                <div class="medidor unico"
+                                     th:title="|${c.discentesComAprovada} de ${c.discentes} discentes pontuaram|">
+                                    <span class="aprovado" th:style="|width:${c.indice}%|"></span>
+                                </div>
+                                <div class="valor-progresso">
+                                    <strong th:text="|${c.indice}%|">0%</strong>
+                                    <span th:text="|(${c.discentesComAprovada} de ${c.discentes})|">(0 de 0)</span>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="num" th:text="${c.discentesNoTeto}" th:classappend="${c.discentesNoTeto == 0} ? 'zero'">0</td>
+                        <td class="num" th:text="${c.atividades}" th:classappend="${c.atividades == 0} ? 'zero'">0</td>
+                        <td class="num" th:text="${c.aprovadas}" th:classappend="${c.aprovadas == 0} ? 'zero'">0</td>
+                        <td class="num" th:text="${c.emAnalise}" th:classappend="${c.emAnalise == 0} ? 'zero'">0</td>
+                        <td class="num" th:text="${c.rejeitadas}" th:classappend="${c.rejeitadas == 0} ? 'zero'">0</td>
+                        <td class="num">
+                            <span th:if="${c.temDecisoes}" th:text="|${c.taxaAprovacao}%|">0%</span>
+                            <span th:unless="${c.temDecisoes}" class="muted">—</span>
+                        </td>
+                        <td class="num">
+                            <span th:text="|${c.horasAproveitadas} h|">0 h</span>
+                            <div class="sub" th:text="|${c.mediaHoras} h por discente|">média</div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p class="nota">
+            Pontuar numa categoria é ter ao menos uma atividade aprovada nela. "No teto": discentes que já
+            atingiram o máximo de horas da categoria — o que passar disso não conta. A taxa de aprovação
+            considera só as atividades já decididas (aprovadas e rejeitadas).
+        </p>
+    </th:block>
+
+</main>
+
+<footer th:replace="~{usuario/relatorios/fragmentos :: rodape}"></footer>
+
+</body>
+</html>

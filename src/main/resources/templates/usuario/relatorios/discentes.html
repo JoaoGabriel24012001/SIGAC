@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relatório de discentes — IFBA</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="stylesheet" th:href="@{/css/relatorios.css}">
+</head>
+<body>
+
+<header th:replace="~{usuario/relatorios/fragmentos :: navbar}"></header>
+
+<main class="container relatorio"
+      th:with="r=${relatorio.resumo}, variosBaremas=${#lists.size(opcoes.baremas) > 1}">
+
+    <div th:if="${erro}" class="alerta alerta-erro" th:text="${erro}"></div>
+
+    <div th:replace="~{usuario/relatorios/fragmentos :: impressao('Relatório de discentes')}"></div>
+
+    <div class="topo-relatorio">
+        <div>
+            <h2>Discentes</h2>
+            <p>Integralização de cada discente: horas aprovadas (o que já vale para o parecer), horas
+               registradas (inclui o que ainda depende de análise) e a situação da submissão.</p>
+        </div>
+        <div th:replace="~{usuario/relatorios/fragmentos :: acoes(@{/usuario/relatorios/discentes/exportar} + ${filtro.query()})}"></div>
+    </div>
+
+    <nav th:replace="~{usuario/relatorios/fragmentos :: abas('discentes')}"></nav>
+
+    <form class="filtros-relatorio" method="get" th:action="@{/usuario/relatorios/discentes}">
+        <div class="campo-filtro largo">
+            <label for="q">Buscar</label>
+            <input id="q" type="search" name="q" th:value="${filtro.q}"
+                   placeholder="Nome, matrícula ou e-mail">
+        </div>
+        <div class="campo-filtro">
+            <label for="barema">Barema</label>
+            <select id="barema" name="barema">
+                <option value="">Todos</option>
+                <option th:each="b : ${opcoes.baremas}" th:value="${b.valor}" th:text="${b.rotulo}"
+                        th:selected="${filtro.barema == b.valor}">Barema</option>
+                <option value="SEM" th:selected="${filtro.barema == 'SEM'}">Sem barema vinculado</option>
+            </select>
+        </div>
+        <div class="campo-filtro">
+            <label for="turma">Turma de ingresso</label>
+            <select id="turma" name="turma">
+                <option value="">Todas</option>
+                <option th:each="t : ${opcoes.turmas}" th:value="${t.valor}" th:text="${t.rotulo}"
+                        th:selected="${filtro.turma == t.valor}">2021.1</option>
+            </select>
+        </div>
+        <div class="campo-filtro">
+            <label for="situacao">Situação da submissão</label>
+            <select id="situacao" name="situacao">
+                <option value="">Todas</option>
+                <option value="SEM" th:selected="${filtro.situacao == 'SEM'}">Sem submissão</option>
+                <option th:each="s : ${opcoes.situacoes}" th:value="${s.valor}" th:text="${s.rotulo}"
+                        th:selected="${filtro.situacao == s.valor}">Situação</option>
+            </select>
+        </div>
+        <div class="campo-filtro">
+            <label for="integralizacao">Integralização</label>
+            <select id="integralizacao" name="integralizacao">
+                <option value="">Todas</option>
+                <option value="CUMPRIDO" th:selected="${filtro.integralizacao == 'CUMPRIDO'}">Barema cumprido</option>
+                <option value="PENDENTE" th:selected="${filtro.integralizacao == 'PENDENTE'}">Barema ainda não cumprido</option>
+                <option value="SEM_ATIVIDADES" th:selected="${filtro.integralizacao == 'SEM_ATIVIDADES'}">Sem atividades registradas</option>
+            </select>
+        </div>
+        <div class="campo-filtro">
+            <label for="cadastro">Cadastro</label>
+            <select id="cadastro" name="cadastro">
+                <option value="">Todos</option>
+                <option value="COMPLETO" th:selected="${filtro.cadastro == 'COMPLETO'}">Completo</option>
+                <option value="PENDENTE" th:selected="${filtro.cadastro == 'PENDENTE'}">Pré-cadastrado</option>
+            </select>
+        </div>
+        <div class="campo-filtro">
+            <label for="ordem">Ordenar por</label>
+            <select id="ordem" name="ordem">
+                <option value="">Nome</option>
+                <option value="progresso" th:selected="${filtro.ordem == 'progresso'}">Menor progresso primeiro</option>
+                <option value="horas" th:selected="${filtro.ordem == 'horas'}">Mais horas aprovadas</option>
+                <option value="turma" th:selected="${filtro.ordem == 'turma'}">Turma mais recente</option>
+            </select>
+        </div>
+        <div class="botoes-filtro">
+            <button type="submit" class="btn btn-primario btn-sm">Aplicar filtros</button>
+            <a th:if="${filtro.algumFiltro()}" th:href="@{/usuario/relatorios/discentes}"
+               class="btn btn-secundario btn-sm">Limpar</a>
+        </div>
+    </form>
+
+    <p th:replace="~{usuario/relatorios/fragmentos :: recorte}"></p>
+
+    <section class="indicadores">
+        <div class="indicador">
+            <span class="rotulo">Discentes no recorte</span>
+            <span class="valor" th:text="${r.total}">0</span>
+            <span class="detalhe" th:text="|${r.comBarema} com barema vinculado|">0 com barema</span>
+        </div>
+        <div class="indicador">
+            <span class="rotulo">Barema cumprido</span>
+            <span class="valor">
+                <span th:text="${r.baremaCumprido}">0</span>
+                <small th:text="|(${r.percentualCumprido}%)|">(0%)</small>
+            </span>
+            <span class="detalhe">pelas atividades aprovadas</span>
+        </div>
+        <div class="indicador">
+            <span class="rotulo">Média de horas aprovadas</span>
+            <span class="valor"><span th:text="${r.mediaHorasAprovadas}">0</span> <small>h</small></span>
+            <span class="detalhe">entre os que têm barema</span>
+        </div>
+        <div class="indicador" th:classappend="${r.semSubmissao > 0} ? 'atencao'">
+            <span class="rotulo">Ainda sem submissão</span>
+            <span class="valor" th:text="${r.semSubmissao}">0</span>
+            <span class="detalhe" th:text="|${r.semAtividades} sem nenhuma atividade registrada|">0</span>
+        </div>
+    </section>
+
+    <div th:if="${#lists.isEmpty(relatorio.linhas)}" class="vazio">
+        <p>Nenhum discente encontrado com os filtros aplicados.</p>
+    </div>
+
+    <th:block th:unless="${#lists.isEmpty(relatorio.linhas)}">
+        <div class="legenda-medidor" aria-hidden="true">
+            <span><i class="aprovado"></i> horas aprovadas</span>
+            <span><i class="registrado"></i> registradas, ainda pendentes de análise</span>
+        </div>
+
+        <div class="tabela-rolagem">
+            <table class="tabela-relatorio">
+                <thead>
+                    <tr>
+                        <th>Discente</th>
+                        <th>Turma</th>
+                        <th th:if="${variosBaremas}">Barema</th>
+                        <th class="num">Atividades</th>
+                        <th style="min-width:200px;">Horas aprovadas / exigidas</th>
+                        <th class="num">Categorias pontuadas</th>
+                        <th>Submissão</th>
+                        <th class="nao-imprimir"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="l : ${relatorio.linhas}">
+                        <td>
+                            <div class="nome" th:text="${l.nome}">Nome</div>
+                            <div class="sub" th:text="${l.matricula}">000000</div>
+                            <div class="sub" th:unless="${l.cadastroCompleto}">Pré-cadastrado</div>
+                        </td>
+                        <td th:text="${l.turmaRotulo}">2021.1</td>
+                        <td th:if="${variosBaremas}">
+                            <span th:if="${l.temBarema}" th:text="${l.baremaNome}">Barema</span>
+                            <span th:unless="${l.temBarema}" class="muted">Sem barema</span>
+                        </td>
+                        <td class="num">
+                            <span th:text="${l.atividades}">0</span>
+                            <div class="sub" th:if="${l.atividades > 0}"
+                                 th:text="|${l.aprovadas} aprov. · ${l.emAnalise} pend. · ${l.rejeitadas} rej.|">detalhe</div>
+                        </td>
+                        <td>
+                            <div class="progresso" th:if="${l.temBarema}">
+                                <div class="medidor"
+                                     th:title="|Aprovadas: ${l.horasAprovadas} h · Registradas: ${l.horasRegistradas} h · Exigidas: ${l.horasExigidas} h|">
+                                    <span class="registrado" th:style="|width:${l.percentualRegistrado}%|"></span>
+                                    <span class="aprovado" th:style="|width:${l.percentualAprovado}%|"></span>
+                                </div>
+                                <div class="valor-progresso">
+                                    <strong th:text="${l.horasAprovadas}">0</strong> / <span th:text="${l.horasExigidas}">0</span> h
+                                    <span class="sub" th:if="${l.horasEmAnalise > 0}"
+                                          th:text="|· +${l.horasEmAnalise} h pendentes|">pendentes</span>
+                                </div>
+                            </div>
+                            <span th:unless="${l.temBarema}" class="muted">Sem barema</span>
+                        </td>
+                        <td class="num">
+                            <th:block th:if="${l.temBarema}">
+                                <span th:text="${l.categoriasAprovadas}">0</span>
+                                <div class="sub" th:text="|mínimo ${l.minimoCategorias}|">mínimo 3</div>
+                            </th:block>
+                            <div th:if="${l.baremaCumprido}"><span class="selo ok">&#10003; Barema cumprido</span></div>
+                        </td>
+                        <td>
+                            <span class="situacao" th:classappend="${l.situacao}"
+                                  th:text="${l.situacaoDescricao}">Situação</span>
+                            <div class="sub" th:if="${l.enviadaEm != null}"
+                                 th:text="|enviada em ${#temporals.format(l.enviadaEm, 'dd/MM/yyyy')}|">data</div>
+                            <div class="sub codigo" th:if="${l.temParecer}"
+                                 th:text="|parecer ${l.codigoParecer}|">código</div>
+                        </td>
+                        <td class="nao-imprimir">
+                            <a class="btn-ir claro" th:href="@{/usuario/relatorios/discentes/{id}(id=${l.id})}">Detalhar</a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p class="nota">
+            As horas respeitam o teto de cada categoria do barema, com a mesma regra usada na análise e no
+            parecer. "Categorias pontuadas" considera apenas atividades aprovadas.
+        </p>
+    </th:block>
+
+</main>
+
+<footer th:replace="~{usuario/relatorios/fragmentos :: rodape}"></footer>
+
+</body>
+</html>

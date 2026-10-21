@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relatório de submissões — IFBA</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="stylesheet" th:href="@{/css/relatorios.css}">
+</head>
+<body>
+
+<header th:replace="~{usuario/relatorios/fragmentos :: navbar}"></header>
+
+<main class="container relatorio" th:with="r=${relatorio.resumo}">
+
+    <div th:if="${erro}" class="alerta alerta-erro" th:text="${erro}"></div>
+
+    <div th:replace="~{usuario/relatorios/fragmentos :: impressao('Relatório de submissões')}"></div>
+
+    <div class="topo-relatorio">
+        <div>
+            <h2>Submissões</h2>
+            <p>Andamento de cada submissão, quem atuou em cada etapa e há quanto tempo ela está onde está.
+               Filtre por um usuário para ver as submissões em que ele atuou ou que aguardam a conclusão dele.</p>
+        </div>
+        <div th:replace="~{usuario/relatorios/fragmentos :: acoes(@{/usuario/relatorios/submissoes/exportar} + ${filtro.query()})}"></div>
+    </div>
+
+    <nav th:replace="~{usuario/relatorios/fragmentos :: abas('submissoes')}"></nav>
+
+    <form class="filtros-relatorio" method="get" th:action="@{/usuario/relatorios/submissoes}">
+        <div class="campo-filtro largo">
+            <label for="q">Discente</label>
+            <input id="q" type="search" name="q" th:value="${filtro.q}"
+                   placeholder="Nome, matrícula ou e-mail">
+        </div>
+        <div class="campo-filtro">
+            <label for="situacao">Situação</label>
+            <select id="situacao" name="situacao">
+                <option value="">Todas</option>
+                <option th:each="s : ${opcoes.situacoes}" th:value="${s.valor}" th:text="${s.rotulo}"
+                        th:selected="${filtro.situacao == s.valor}">Situação</option>
+            </select>
+        </div>
+        <div class="campo-filtro">
+            <label for="usuario">Usuário</label>
+            <select id="usuario" name="usuario">
+                <option value="">Qualquer um</option>
+                <option th:each="u : ${opcoes.usuarios}" th:value="${u.valor}" th:text="${u.rotulo}"
+                        th:selected="${filtro.usuario == u.valor}">Usuário</option>
+            </select>
+        </div>
+        <div class="campo-filtro">
+            <label for="papel">Atuação do usuário</label>
+            <select id="papel" name="papel">
+                <option th:each="p : ${opcoes.papeis}" th:value="${p.valor}" th:text="${p.rotulo}"
+                        th:selected="${filtro.papel == p.valor}">Papel</option>
+            </select>
+        </div>
+        <div class="campo-filtro">
+            <label for="de">De</label>
+            <input id="de" type="date" name="de" th:value="${filtro.de}">
+        </div>
+        <div class="campo-filtro">
+            <label for="ate">Até</label>
+            <input id="ate" type="date" name="ate" th:value="${filtro.ate}">
+        </div>
+        <div class="campo-filtro">
+            <label for="referencia">O período se refere ao</label>
+            <select id="referencia" name="referencia">
+                <option value="ENVIO" th:selected="${filtro.referencia == null or filtro.referencia == 'ENVIO'}">Envio</option>
+                <option value="ENCERRAMENTO" th:selected="${filtro.referencia == 'ENCERRAMENTO'}">Encerramento</option>
+            </select>
+        </div>
+        <div class="campo-filtro">
+            <label for="barema">Barema</label>
+            <select id="barema" name="barema">
+                <option value="">Todos</option>
+                <option th:each="b : ${opcoes.baremas}" th:value="${b.valor}" th:text="${b.rotulo}"
+                        th:selected="${filtro.barema == b.valor}">Barema</option>
+            </select>
+        </div>
+        <div class="campo-filtro">
+            <label for="turma">Turma de ingresso</label>
+            <select id="turma" name="turma">
+                <option value="">Todas</option>
+                <option th:each="t : ${opcoes.turmas}" th:value="${t.valor}" th:text="${t.rotulo}"
+                        th:selected="${filtro.turma == t.valor}">2021.1</option>
+            </select>
+        </div>
+        <div class="campo-filtro">
+            <label for="ordem">Ordenar por</label>
+            <select id="ordem" name="ordem">
+                <option value="">Envio mais recente</option>
+                <option value="antigas" th:selected="${filtro.ordem == 'antigas'}">Envio mais antigo</option>
+                <option value="parada" th:selected="${filtro.ordem == 'parada'}">Mais tempo na etapa</option>
+                <option value="discente" th:selected="${filtro.ordem == 'discente'}">Nome do discente</option>
+            </select>
+        </div>
+        <div class="botoes-filtro">
+            <button type="submit" class="btn btn-primario btn-sm">Aplicar filtros</button>
+            <a th:if="${filtro.algumFiltro()}" th:href="@{/usuario/relatorios/submissoes}"
+               class="btn btn-secundario btn-sm">Limpar</a>
+        </div>
+    </form>
+
+    <p th:replace="~{usuario/relatorios/fragmentos :: recorte}"></p>
+
+    <section class="indicadores">
+        <div class="indicador">
+            <span class="rotulo">Submissões no recorte</span>
+            <span class="valor" th:text="${r.total}">0</span>
+            <span class="detalhe" th:text="|${r.devolvidas} devolvida(s), aguardando correção do discente|">devolvidas</span>
+        </div>
+        <div class="indicador">
+            <span class="rotulo">Em andamento</span>
+            <span class="valor" th:text="${r.emAberto}">0</span>
+            <span class="detalhe"
+                  th:text="|${r.preAnalise} em pré-análise · ${r.conferencia} em conferência · ${r.analise} em análise|">etapas</span>
+        </div>
+        <div class="indicador">
+            <span class="rotulo">Concluídas</span>
+            <span class="valor" th:text="${r.concluidas}">0</span>
+            <span class="detalhe" th:if="${r.conclusoesNaMedia > 0}"
+                  th:text="|em média ${r.mediaDiasConclusao} dia(s) do envio à conclusão|">média</span>
+            <span class="detalhe" th:if="${r.conclusoesNaMedia == 0}">nenhuma no recorte</span>
+        </div>
+        <div class="indicador" th:classappend="${r.assinaturasPendentes > 0} ? 'atencao'">
+            <span class="rotulo">Conclusões pendentes na comissão</span>
+            <span class="valor" th:text="${r.assinaturasPendentes}">0</span>
+            <span class="detalhe">avaliadores que ainda não concluíram a análise das submissões em análise</span>
+        </div>
+    </section>
+
+    <div th:if="${#lists.isEmpty(relatorio.linhas)}" class="vazio">
+        <p>Nenhuma submissão encontrada com os filtros aplicados.</p>
+    </div>
+
+    <th:block th:unless="${#lists.isEmpty(relatorio.linhas)}">
+        <div class="tabela-rolagem">
+            <table class="tabela-relatorio">
+                <thead>
+                    <tr>
+                        <th>Discente</th>
+                        <th>Envio</th>
+                        <th>Situação</th>
+                        <th>Pré-análise</th>
+                        <th>Conferência</th>
+                        <th>Comissão</th>
+                        <th>Encerramento</th>
+                        <th>Parecer</th>
+                        <th class="nao-imprimir"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="l : ${relatorio.linhas}">
+                        <td>
+                            <a class="nome" th:href="@{/usuario/relatorios/discentes/{id}(id=${l.discenteId})}"
+                               th:text="${l.discenteNome}">Nome</a>
+                            <div class="sub" th:text="|${l.discenteMatricula} · turma ${l.turmaRotulo}|">matrícula</div>
+                        </td>
+                        <td style="white-space:nowrap">
+                            <span th:text="${#temporals.format(l.enviadaEm, 'dd/MM/yyyy')}">00/00/0000</span>
+                            <div class="sub" th:text="|${l.horasNoEnvio} h · ${l.totalAtividades} ativ.|">horas</div>
+                            <div class="sub" th:text="|${l.diasTramitacao} dia(s) de tramitação|">dias</div>
+                        </td>
+                        <td>
+                            <span class="situacao" th:classappend="${l.status}" th:text="${l.statusDescricao}">Situação</span>
+                            <div th:if="${l.emAberto}" class="sub">
+                                <span th:text="|na etapa há ${l.diasNaEtapa} dia(s)|">dias</span>
+                                <span th:if="${l.parada}" class="selo atencao">parada</span>
+                            </div>
+                        </td>
+                        <td>
+                            <th:block th:if="${l.preAnalisePor != null}">
+                                <div th:text="${l.preAnalisePor}">Nome</div>
+                                <div class="sub" th:text="${#temporals.format(l.preAnaliseEm, 'dd/MM/yyyy')}">data</div>
+                            </th:block>
+                            <span th:if="${l.preAnalisePor == null}" class="muted">—</span>
+                        </td>
+                        <td>
+                            <th:block th:if="${l.conferenciaPor != null}">
+                                <div th:text="${l.conferenciaPor}">Nome</div>
+                                <div class="sub" th:text="${#temporals.format(l.conferenciaEm, 'dd/MM/yyyy')}">data</div>
+                            </th:block>
+                            <span th:if="${l.conferenciaPor == null}" class="muted">—</span>
+                        </td>
+                        <td>
+                            <th:block th:if="${l.comissaoFormada}">
+                                <div th:text="|${l.comissaoConcluida} de ${l.comissaoAtiva} concluíram|">0 de 0</div>
+                                <div class="sub" th:if="${l.status == 'EM_ANALISE' and !#lists.isEmpty(l.comissaoPendentes)}"
+                                     th:text="|falta: ${#strings.listJoin(l.comissaoPendentes, ', ')}|">pendentes</div>
+                            </th:block>
+                            <span th:unless="${l.comissaoFormada}" class="muted"
+                                  th:text="${l.status == 'EM_ANALISE'} ? 'Ainda não aberta' : '—'">—</span>
+                        </td>
+                        <td>
+                            <th:block th:if="${l.encerradaEm != null}">
+                                <div th:text="${l.encerradaPor != null} ? ${l.encerradaPor} : '—'">Nome</div>
+                                <div class="sub" th:text="${#temporals.format(l.encerradaEm, 'dd/MM/yyyy')}">data</div>
+                                <div class="sub" th:if="${l.devolvidaNaConferencia}">devolvida na conferência</div>
+                            </th:block>
+                            <span th:if="${l.encerradaEm == null}" class="muted">—</span>
+                        </td>
+                        <td>
+                            <span th:if="${l.temCodigo}" class="codigo" th:text="${l.codigoParecer}">XXXX</span>
+                            <span th:unless="${l.temCodigo}" class="muted">—</span>
+                        </td>
+                        <td class="nao-imprimir">
+                            <a class="btn-ir claro" th:href="@{/usuario/submissoes/{id}(id=${l.id})}">Abrir</a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <p class="nota">
+            Cada submissão guarda quem conduziu cada etapa no ciclo atual. Quando uma submissão devolvida
+            é reenviada, as etapas recomeçam e passam a mostrar os novos responsáveis. "Na etapa há" conta
+            desde a última mudança de etapa; acima de <span th:text="${diasParada}">15</span> dias a
+            submissão é marcada como parada.
+        </p>
+    </th:block>
+
+</main>
+
+<footer th:replace="~{usuario/relatorios/fragmentos :: rodape}"></footer>
+
+</body>
+</html>

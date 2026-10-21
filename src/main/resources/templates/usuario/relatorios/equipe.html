@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relatório da equipe — IFBA</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <link rel="stylesheet" th:href="@{/css/relatorios.css}">
+</head>
+<body>
+
+<header th:replace="~{usuario/relatorios/fragmentos :: navbar}"></header>
+
+<main class="container relatorio" th:with="r=${relatorio}, t=${relatorio.total}">
+
+    <div th:if="${erro}" class="alerta alerta-erro" th:text="${erro}"></div>
+
+    <div th:replace="~{usuario/relatorios/fragmentos :: impressao('Relatório de atuação da equipe')}"></div>
+
+    <div class="topo-relatorio">
+        <div>
+            <h2>Equipe</h2>
+            <p>O que cada usuário institucional fez no período: triagem dos comprovantes, decisões sobre as
+               atividades e participação na comissão. As análises pendentes mostram quem a comissão está aguardando agora.</p>
+        </div>
+        <div th:replace="~{usuario/relatorios/fragmentos :: acoes(@{/usuario/relatorios/equipe/exportar} + ${filtro.query()})}"></div>
+    </div>
+
+    <nav th:replace="~{usuario/relatorios/fragmentos :: abas('equipe')}"></nav>
+
+    <form class="filtros-relatorio" method="get" th:action="@{/usuario/relatorios/equipe}">
+        <div class="campo-filtro">
+            <label for="de">De</label>
+            <input id="de" type="date" name="de" th:value="${filtro.de}">
+        </div>
+        <div class="campo-filtro">
+            <label for="ate">Até</label>
+            <input id="ate" type="date" name="ate" th:value="${filtro.ate}">
+        </div>
+        <div class="campo-filtro">
+            <label for="perfil">Perfil</label>
+            <select id="perfil" name="perfil">
+                <option value="">Todos</option>
+                <option th:each="p : ${opcoes.perfis}" th:value="${p.valor}" th:text="${p.rotulo}"
+                        th:selected="${filtro.perfil == p.valor}">Perfil</option>
+            </select>
+        </div>
+        <div class="campo-filtro">
+            <label for="ordem">Ordenar por</label>
+            <select id="ordem" name="ordem">
+                <option value="">Nome</option>
+                <option value="acoes" th:selected="${filtro.ordem == 'acoes'}">Mais ações no período</option>
+            </select>
+        </div>
+        <div class="botoes-filtro">
+            <button type="submit" class="btn btn-primario btn-sm">Aplicar filtros</button>
+            <a th:if="${filtro.algumFiltro()}" th:href="@{/usuario/relatorios/equipe}"
+               class="btn btn-secundario btn-sm">Limpar</a>
+        </div>
+    </form>
+
+    <p th:replace="~{usuario/relatorios/fragmentos :: recorte}"></p>
+
+    <section class="indicadores">
+        <div class="indicador">
+            <span class="rotulo">Pré-análises concluídas</span>
+            <span class="valor" th:text="${t.preAnalises}">0</span>
+            <span class="detalhe" th:text="|${t.comprovantes} decisões sobre comprovantes|">comprovantes</span>
+        </div>
+        <div class="indicador">
+            <span class="rotulo">Atividades decididas</span>
+            <span class="valor" th:text="${t.atividades}">0</span>
+            <span class="detalhe"
+                  th:text="|${t.atividadesAprovadas} aprovadas · ${t.atividadesRejeitadas} rejeitadas · ${t.atividadesDevolvidas} devolvidas|">detalhe</span>
+        </div>
+        <div class="indicador">
+            <span class="rotulo">Avaliações finais</span>
+            <span class="valor" th:text="${t.encerramentos}">0</span>
+            <span class="detalhe" th:text="|${t.analisesConcluidas} conclusões individuais na comissão|">comissão</span>
+        </div>
+        <div class="indicador" th:classappend="${t.analisesPendentes > 0} ? 'atencao'">
+            <span class="rotulo">Análises pendentes agora</span>
+            <span class="valor" th:text="${t.analisesPendentes}">0</span>
+            <span class="detalhe">submissões em análise aguardando o avaliador</span>
+        </div>
+    </section>
+
+    <div th:if="${#lists.isEmpty(r.linhas)}" class="vazio">
+        <p>Nenhum usuário institucional com o perfil escolhido.</p>
+    </div>
+
+    <th:block th:unless="${#lists.isEmpty(r.linhas)}">
+        <div class="tabela-rolagem">
+            <table class="tabela-relatorio compacta">
+                <thead>
+                    <tr class="grupo">
+                        <th></th>
+                        <th colspan="5" class="separador">Triagem dos comprovantes</th>
+                        <th colspan="4" class="separador">Análise das atividades</th>
+                        <th colspan="4" class="separador">Comissão</th>
+                        <th class="separador"></th>
+                    </tr>
+                    <tr>
+                        <th>Usuário</th>
+                        <th class="num separador">Pré-análises</th>
+                        <th class="num">Conferidos</th>
+                        <th class="num">Encaminhados</th>
+                        <th class="num">Rejeitados</th>
+                        <th class="num">Conferências</th>
+                        <th class="num separador">Aprovadas</th>
+                        <th class="num">Rejeitadas</th>
+                        <th class="num">Devolvidas</th>
+                        <th class="num">Correções</th>
+                        <th class="num separador">Concluídas</th>
+                        <th class="num">Pendentes</th>
+                        <th class="num">Dispensas</th>
+                        <th class="num">Avaliações finais</th>
+                        <th class="num separador">Total de ações</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="l : ${r.linhas}">
+                        <td>
+                            <a class="nome" th:href="@{/usuario/relatorios/submissoes(usuario=${l.id})}"
+                               th:text="${l.nome}" title="Ver as submissões em que atuou">Nome</a>
+                            <div class="sub" th:text="${l.perfilDescricao}">Perfil</div>
+                        </td>
+                        <td class="num separador" th:text="${l.preAnalises}" th:classappend="${l.preAnalises == 0} ? 'zero'">0</td>
+                        <td class="num" th:text="${l.comprovantesConferidos}" th:classappend="${l.comprovantesConferidos == 0} ? 'zero'">0</td>
+                        <td class="num" th:text="${l.comprovantesEncaminhados}" th:classappend="${l.comprovantesEncaminhados == 0} ? 'zero'">0</td>
+                        <td class="num" th:text="${l.comprovantesRejeitados}" th:classappend="${l.comprovantesRejeitados == 0} ? 'zero'">0</td>
+                        <td class="num" th:text="${l.conferencias}" th:classappend="${l.conferencias == 0} ? 'zero'">0</td>
+                        <td class="num separador" th:text="${l.atividadesAprovadas}" th:classappend="${l.atividadesAprovadas == 0} ? 'zero'">0</td>
+                        <td class="num" th:text="${l.atividadesRejeitadas}" th:classappend="${l.atividadesRejeitadas == 0} ? 'zero'">0</td>
+                        <td class="num" th:text="${l.atividadesDevolvidas}" th:classappend="${l.atividadesDevolvidas == 0} ? 'zero'">0</td>
+                        <td class="num" th:text="${l.correcoes}" th:classappend="${l.correcoes == 0} ? 'zero'">0</td>
+                        <td class="num separador" th:text="${l.analisesConcluidas}" th:classappend="${l.analisesConcluidas == 0} ? 'zero'">0</td>
+                        <td class="num">
+                            <a th:if="${l.analisesPendentes > 0}"
+                               th:href="@{/usuario/relatorios/submissoes(usuario=${l.id}, papel='COMISSAO_PENDENTE')}"
+                               th:text="${l.analisesPendentes}" title="Ver as submissões que aguardam este avaliador">0</a>
+                            <span th:unless="${l.analisesPendentes > 0}" class="zero">0</span>
+                        </td>
+                        <td class="num" th:text="${l.dispensas}" th:classappend="${l.dispensas == 0} ? 'zero'">0</td>
+                        <td class="num" th:text="${l.encerramentos}" th:classappend="${l.encerramentos == 0} ? 'zero'">0</td>
+                        <td class="num separador"><strong th:text="${l.totalAcoes}">0</strong></td>
+                    </tr>
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td>Total</td>
+                        <td class="num separador" th:text="${t.preAnalises}">0</td>
+                        <td class="num" th:text="${t.comprovantesConferidos}">0</td>
+                        <td class="num" th:text="${t.comprovantesEncaminhados}">0</td>
+                        <td class="num" th:text="${t.comprovantesRejeitados}">0</td>
+                        <td class="num" th:text="${t.conferencias}">0</td>
+                        <td class="num separador" th:text="${t.atividadesAprovadas}">0</td>
+                        <td class="num" th:text="${t.atividadesRejeitadas}">0</td>
+                        <td class="num" th:text="${t.atividadesDevolvidas}">0</td>
+                        <td class="num" th:text="${t.correcoes}">0</td>
+                        <td class="num separador" th:text="${t.analisesConcluidas}">0</td>
+                        <td class="num" th:text="${t.analisesPendentes}">0</td>
+                        <td class="num" th:text="${t.dispensas}">0</td>
+                        <td class="num" th:text="${t.encerramentos}">0</td>
+                        <td class="num separador" th:text="${t.totalAcoes}">0</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <p class="nota">
+            A plataforma guarda quem decidiu por último sobre cada comprovante e cada atividade, e quem concluiu
+            cada etapa no ciclo atual da submissão — as contagens partem desses registros. Um comprovante
+            encaminhado e depois conferido conta para quem deu a decisão final. "Pendentes" mostra a situação
+            de agora, independentemente do período.
+        </p>
+    </th:block>
+
+</main>
+
+<footer th:replace="~{usuario/relatorios/fragmentos :: rodape}"></footer>
+
+</body>
+</html>
