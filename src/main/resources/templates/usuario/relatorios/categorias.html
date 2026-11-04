@@ -21,7 +21,7 @@
         <div>
             <h2>Categorias</h2>
             <p>Em quais categorias do barema os discentes conseguem pontuar com atividades aprovadas — e em
-               quais têm mais dificuldade. O índice é a parcela dos discentes do recorte que pontuaram na categoria.</p>
+               quais têm mais dificuldade. Mais abaixo, os tipos de atividade mais usados em cada categoria e no geral.</p>
         </div>
         <div th:replace="~{usuario/relatorios/fragmentos :: acoes(@{/usuario/relatorios/categorias/exportar} + ${filtro.query()})}"></div>
     </div>
@@ -51,6 +51,10 @@
                 <option value="barema" th:selected="${filtro.ordem == 'barema'}">Ordem do barema</option>
             </select>
         </div>
+        <input type="hidden" name="categoria" th:if="${!#strings.isEmpty(filtro.categoria)}" th:value="${filtro.categoria}">
+        <input type="hidden" name="uso" th:if="${!#strings.isEmpty(filtro.uso)}" th:value="${filtro.uso}">
+        <input type="hidden" name="ordemTipos" th:if="${!#strings.isEmpty(filtro.ordemTipos)}" th:value="${filtro.ordemTipos}">
+        <input type="hidden" name="tamanho" th:if="${!#strings.isEmpty(filtro.tamanho)}" th:value="${filtro.tamanho}">
         <div class="botoes-filtro">
             <button type="submit" class="btn btn-primario btn-sm">Aplicar filtros</button>
             <a th:if="${filtro.algumFiltro()}" th:href="@{/usuario/relatorios/categorias}"
@@ -104,6 +108,7 @@
                         <th class="num">Rejeitadas</th>
                         <th class="num">Taxa de aprovação</th>
                         <th class="num">Horas aproveitadas</th>
+                        <th style="min-width:230px;">Tipo mais usado</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -138,6 +143,17 @@
                             <span th:text="|${c.horasAproveitadas} h|">0 h</span>
                             <div class="sub" th:text="|${c.mediaHoras} h por discente|">média</div>
                         </td>
+                        <td th:with="t=${c.tipoMaisUsado}">
+                            <th:block th:if="${t != null}">
+                                <span class="tipo-top" th:text="${t.nomeCompleto}">Tipo</span>
+                                <div class="sub" th:text="|${t.registros} registro(s) · ${t.participacaoNaCategoria}% da categoria|">registros</div>
+                            </th:block>
+                            <span th:if="${t == null}" class="muted">Nenhum registro</span>
+                            <div class="sub nao-imprimir">
+                                <a th:href="@{/usuario/relatorios/categorias(barema=${r.baremaId}, turma=${filtro.turma}, ordem=${filtro.ordem}, categoria=${c.categoriaId})} + '#tipos'"
+                                   th:text="|ver os ${c.tiposNoBarema} tipo(s) · ${c.tiposUsados} usado(s)|">ver tipos</a>
+                            </div>
+                        </td>
                     </tr>
                 </tbody>
             </table>
@@ -148,6 +164,166 @@
             atingiram o máximo de horas da categoria — o que passar disso não conta. A taxa de aprovação
             considera só as atividades já decididas (aprovadas e rejeitadas).
         </p>
+
+        <!-- ── Tipos de atividade ─────────────────────────────────────── -->
+        <section id="tipos" class="secao-tipos" th:with="tp=${r.tipos}">
+            <h3>Tipos de atividade mais usados</h3>
+            <p class="descricao-secao">
+                Quais tipos os discentes do recorte registram — no geral ou dentro de uma categoria.
+                Tipos que ninguém usou também aparecem: podem indicar itens do barema que precisam ser revistos
+                ou divulgados.
+            </p>
+
+            <section class="indicadores">
+                <div class="indicador" th:with="m=${tp.maisUsado}">
+                    <span class="rotulo">Mais usado no geral</span>
+                    <span class="valor valor-texto" th:text="${m != null} ? ${m.nomeCompleto} : '—'">Tipo</span>
+                    <span class="detalhe" th:if="${m != null}"
+                          th:text="|${m.categoria} · ${m.registros} registro(s) de ${m.discentes} discente(s)|">detalhe</span>
+                    <span class="detalhe" th:if="${m != null and tp.empatados > 0}"
+                          th:text="|empatado em registros com mais ${tp.empatados} tipo(s); desempate por discentes|">empate</span>
+                </div>
+                <div class="indicador">
+                    <span class="rotulo">Tipos usados</span>
+                    <span class="valor">
+                        <span th:text="${tp.tiposUsados}">0</span>
+                        <small th:text="|de ${tp.tiposNoBarema}|">de 0</small>
+                    </span>
+                    <span class="detalhe" th:text="|${tp.percentualUsados}% dos tipos do barema têm ao menos um registro|">0%</span>
+                </div>
+                <a class="indicador" th:classappend="${tp.tiposSemUso > 0} ? 'atencao'"
+                   th:href="@{/usuario/relatorios/categorias(barema=${r.baremaId}, turma=${filtro.turma}, ordem=${filtro.ordem}, categoria=${filtro.categoria}, uso='SEM', ordemTipos='barema')} + '#tipos'">
+                    <span class="rotulo">Nunca usados</span>
+                    <span class="valor" th:text="${tp.tiposSemUso}">0</span>
+                    <span class="detalhe">tipos do barema sem nenhum registro no recorte</span>
+                </a>
+                <div class="indicador">
+                    <span class="rotulo">Atividades registradas</span>
+                    <span class="valor" th:text="${tp.registros}">0</span>
+                    <span class="detalhe">no recorte, em todos os tipos</span>
+                </div>
+            </section>
+
+            <form class="filtros-relatorio" method="get" th:action="@{/usuario/relatorios/categorias} + '#tipos'">
+                <input type="hidden" name="barema" th:value="${r.baremaId}">
+                <input type="hidden" name="turma" th:if="${!#strings.isEmpty(filtro.turma)}" th:value="${filtro.turma}">
+                <input type="hidden" name="ordem" th:if="${!#strings.isEmpty(filtro.ordem)}" th:value="${filtro.ordem}">
+                <input type="hidden" name="tamanho" th:if="${!#strings.isEmpty(filtro.tamanho)}" th:value="${filtro.tamanho}">
+                <div class="campo-filtro largo">
+                    <label for="categoria">Categoria</label>
+                    <select id="categoria" name="categoria">
+                        <option value="">Todas — ranking geral</option>
+                        <option th:each="c : ${r.linhas}" th:value="${c.categoriaId}" th:text="${c.categoria}"
+                                th:selected="${filtro.categoria == c.categoriaId.toString()}">Categoria</option>
+                    </select>
+                </div>
+                <div class="campo-filtro">
+                    <label for="uso">Uso</label>
+                    <select id="uso" name="uso">
+                        <option value="">Todos os tipos</option>
+                        <option value="COM" th:selected="${filtro.usoEscolhido() == 'COM'}">Só os usados</option>
+                        <option value="SEM" th:selected="${filtro.usoEscolhido() == 'SEM'}">Só os nunca usados</option>
+                    </select>
+                </div>
+                <div class="campo-filtro">
+                    <label for="ordemTipos">Ordenar por</label>
+                    <select id="ordemTipos" name="ordemTipos">
+                        <option value="">Mais registros</option>
+                        <option value="discentes" th:selected="${filtro.ordemTiposEscolhida() == 'discentes'}">Mais discentes</option>
+                        <option value="horas" th:selected="${filtro.ordemTiposEscolhida() == 'horas'}">Mais horas aprovadas</option>
+                        <option value="barema" th:selected="${filtro.ordemTiposEscolhida() == 'barema'}">Ordem do barema</option>
+                    </select>
+                </div>
+                <div class="botoes-filtro">
+                    <button type="submit" class="btn btn-primario btn-sm">Aplicar</button>
+                </div>
+            </form>
+
+            <div th:if="${pagina.total == 0}" class="vazio">
+                <p>Nenhum tipo de atividade com esses filtros.</p>
+            </div>
+
+            <th:block th:if="${pagina.total > 0}">
+                <div th:replace="~{usuario/relatorios/fragmentos :: paginacao(${pagina}, '/usuario/relatorios/categorias', 'tipos', 'tipos de atividade')}"></div>
+
+                <div class="tabela-rolagem">
+                    <table class="tabela-relatorio tabela-tipos">
+                        <thead>
+                            <tr>
+                                <th class="num" title="Posição pelo número de registros">Pos.</th>
+                                <th>Tipo de atividade</th>
+                                <th style="min-width:170px;">Registros</th>
+                                <th class="num">Discentes</th>
+                                <th class="num">Utilizações</th>
+                                <th class="num">Aprovadas</th>
+                                <th class="num">Pendentes</th>
+                                <th class="num">Rejeitadas</th>
+                                <th class="num">Taxa de aprovação</th>
+                                <th class="num">Horas aprovadas</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="t : ${pagina.itens}" th:classappend="${t.semUso} ? 'sem-uso'">
+                                <td class="num">
+                                    <th:block th:unless="${t.semUso}">
+                                        <strong th:text="|${tp.categoriaFiltrada == null ? t.posicaoGeral : t.posicaoNaCategoria}º|">1º</strong>
+                                        <div class="sub" th:if="${tp.categoriaFiltrada == null}"
+                                             th:text="|${t.posicaoNaCategoria}º na categoria|">1º na categoria</div>
+                                    </th:block>
+                                    <span th:if="${t.semUso}" class="muted">—</span>
+                                </td>
+                                <td>
+                                    <div class="tipo-contexto" th:if="${tp.categoriaFiltrada == null}" th:text="${t.categoria}">Categoria</div>
+                                    <span class="nome" th:text="${t.nomeCompleto}">Tipo</span>
+                                    <span th:if="${t.semUso and t.noBarema}" class="selo neutro">nunca usado</span>
+                                    <span th:unless="${t.noBarema}" class="selo atencao"
+                                          title="O tipo saiu do barema, mas ainda há atividades registradas com ele">fora do barema</span>
+                                    <div class="sub" th:if="${t.noBarema}"
+                                         th:text="|${t.valorPorRegistro} h por registro · máx. ${t.maxUtilizacoes} utilização(ões)${t.unidade != null ? ' · ' + t.unidade : ''}|">regra</div>
+                                </td>
+                                <td>
+                                    <div class="progresso" th:unless="${t.semUso}">
+                                        <div class="medidor unico"
+                                             th:title="|${t.registros} de ${t.registrosDaCategoria} atividades registradas na categoria|">
+                                            <span class="aprovado" th:style="|width:${t.participacaoNaCategoria}%|"></span>
+                                        </div>
+                                        <div class="valor-progresso">
+                                            <strong th:text="${t.registros}">0</strong>
+                                            <span th:text="|(${t.participacaoNaCategoria}% da categoria)|">(0%)</span>
+                                        </div>
+                                    </div>
+                                    <span th:if="${t.semUso}" class="muted">0</span>
+                                </td>
+                                <td class="num" th:classappend="${t.discentes == 0} ? 'zero'">
+                                    <span th:text="${t.discentes}">0</span>
+                                    <div class="sub" th:if="${t.discentesNoLimite > 0}"
+                                         th:text="|${t.discentesNoLimite} no limite|"
+                                         title="Discentes que já usaram todas as utilizações permitidas">no limite</div>
+                                </td>
+                                <td class="num" th:text="${t.utilizacoes}" th:classappend="${t.utilizacoes == 0} ? 'zero'">0</td>
+                                <td class="num" th:text="${t.aprovadas}" th:classappend="${t.aprovadas == 0} ? 'zero'">0</td>
+                                <td class="num" th:text="${t.pendentes}" th:classappend="${t.pendentes == 0} ? 'zero'">0</td>
+                                <td class="num" th:text="${t.rejeitadas}" th:classappend="${t.rejeitadas == 0} ? 'zero'">0</td>
+                                <td class="num">
+                                    <span th:if="${t.temDecisoes}" th:text="|${t.taxaAprovacao}%|">0%</span>
+                                    <span th:unless="${t.temDecisoes}" class="muted">—</span>
+                                </td>
+                                <td class="num" th:text="|${t.horasAprovadas} h|" th:classappend="${t.horasAprovadas == 0} ? 'zero'">0 h</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div th:replace="~{usuario/relatorios/fragmentos :: paginacao(${pagina}, '/usuario/relatorios/categorias', 'tipos', 'tipos de atividade')}"></div>
+
+                <p class="nota">
+                    A posição conta as atividades registradas com o tipo, em qualquer situação; empates dividem a
+                    posição. "Utilizações" soma as quantidades informadas (um curso de 20 horas registrado por hora
+                    conta 20). Horas aprovadas somam as atividades aprovadas antes do teto da categoria.
+                    "No limite": discentes que já usaram todas as utilizações permitidas para o tipo.
+                </p>
+            </th:block>
+        </section>
     </th:block>
 
 </main>

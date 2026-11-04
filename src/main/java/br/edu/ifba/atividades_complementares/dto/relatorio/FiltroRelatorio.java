@@ -91,6 +91,15 @@ public class FiltroRelatorio {
     private String perfil;
     private String ordem;
 
+    /** Relatório de tipos de atividade: categoria, uso e ordenação. */
+    private String categoria;
+    private String uso;
+    private String ordemTipos;
+
+    /** Paginação das tabelas longas. */
+    private String pagina;
+    private String tamanho;
+
     // ────────────────────────────────────────────────────────────────────
     // Leitura dos valores
     // ────────────────────────────────────────────────────────────────────
@@ -191,6 +200,39 @@ public class FiltroRelatorio {
         return f == null ? LocalDateTime.of(3000, 1, 1, 0, 0) : f.plusDays(1).atStartOfDay();
     }
 
+    /** Categoria escolhida no ranking de tipos, ou nulo (todas). */
+    public UUID categoriaId() {
+        return uuid(categoria);
+    }
+
+    /** COM (só tipos usados), SEM (nunca usados) ou nulo (todos). */
+    public String usoEscolhido() {
+        if (vazio(uso)) return null;
+        String u = uso.trim().toUpperCase(Locale.ROOT);
+        return ("COM".equals(u) || SEM.equals(u)) ? u : null;
+    }
+
+    /** Critério do ranking de tipos: registros (padrão), discentes, horas ou barema. */
+    public String ordemTiposEscolhida() {
+        if (vazio(ordemTipos)) return "registros";
+        String o = ordemTipos.trim().toLowerCase(Locale.ROOT);
+        return switch (o) {
+            case "discentes", "horas", "barema" -> o;
+            default -> "registros";
+        };
+    }
+
+    /** Página pedida, a partir de 1. */
+    public int paginaEscolhida() {
+        return inteiro(pagina, 1);
+    }
+
+    /** Linhas por página; valores fora das opções caem no padrão. */
+    public int tamanhoEscolhido() {
+        int t = inteiro(tamanho, Pagina.TAMANHO_PADRAO);
+        return Pagina.TAMANHOS.contains(t) ? t : Pagina.TAMANHO_PADRAO;
+    }
+
     // ────────────────────────────────────────────────────────────────────
     // Reconstrução da URL (exportação mantém os mesmos filtros)
     // ────────────────────────────────────────────────────────────────────
@@ -211,6 +253,10 @@ public class FiltroRelatorio {
         valores.put("referencia", referencia);
         valores.put("perfil", perfil);
         valores.put("ordem", ordem);
+        valores.put("categoria", categoria);
+        valores.put("uso", uso);
+        valores.put("ordemTipos", ordemTipos);
+        valores.put("tamanho", tamanho);
 
         String query = valores.entrySet().stream()
                 .filter(e -> !vazio(e.getValue()))
@@ -219,13 +265,30 @@ public class FiltroRelatorio {
         return query.isEmpty() ? "" : "?" + query;
     }
 
+    /** A mesma URL, apontando para outra página. */
+    public String queryPagina(int numero) {
+        String base = query();
+        return base + (base.isEmpty() ? "?" : "&") + "pagina=" + numero;
+    }
+
+    /** A mesma URL com outra quantidade de linhas por página (volta à primeira). */
+    public String queryTamanho(int novoTamanho) {
+        String anterior = tamanho;
+        tamanho = String.valueOf(novoTamanho);
+        try {
+            return query();
+        } finally {
+            tamanho = anterior;
+        }
+    }
+
     /**
      * Verdadeiro quando algum filtro foi aplicado. Papel e referência não
      * contam sozinhos: só qualificam o usuário e o período.
      */
     public boolean algumFiltro() {
         for (String valor : new String[]{q, barema, turma, situacao, integralizacao,
-                cadastro, usuario, de, ate, perfil, ordem}) {
+                cadastro, usuario, de, ate, perfil, ordem, categoria, uso, ordemTipos}) {
             if (!vazio(valor)) return true;
         }
         return false;
@@ -235,6 +298,15 @@ public class FiltroRelatorio {
 
     private static boolean vazio(String valor) {
         return valor == null || valor.isBlank();
+    }
+
+    private static int inteiro(String valor, int padrao) {
+        if (vazio(valor)) return padrao;
+        try {
+            return Integer.parseInt(valor.trim());
+        } catch (NumberFormatException ex) {
+            return padrao;
+        }
     }
 
     private static UUID uuid(String valor) {

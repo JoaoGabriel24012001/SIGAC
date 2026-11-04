@@ -137,6 +137,9 @@
     </div>
 
     <th:block th:unless="${#lists.isEmpty(relatorio.linhas)}">
+        <div id="lista" class="ancora-lista"></div>
+        <div th:replace="~{usuario/relatorios/fragmentos :: paginacao(${pagina}, '/usuario/relatorios/submissoes', 'lista', 'submissões')}"></div>
+
         <div class="tabela-rolagem">
             <table class="tabela-relatorio">
                 <thead>
@@ -153,7 +156,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr th:each="l : ${relatorio.linhas}">
+                    <tr th:each="l : ${pagina.itens}">
                         <td>
                             <a class="nome" th:href="@{/usuario/relatorios/discentes/{id}(id=${l.discenteId})}"
                                th:text="${l.discenteNome}">Nome</a>
@@ -213,6 +216,8 @@
                 </tbody>
             </table>
         </div>
+
+        <div th:replace="~{usuario/relatorios/fragmentos :: paginacao(${pagina}, '/usuario/relatorios/submissoes', 'lista', 'submissões')}"></div>
 
         <p class="nota">
             Cada submissão guarda quem conduziu cada etapa no ciclo atual. Quando uma submissão devolvida

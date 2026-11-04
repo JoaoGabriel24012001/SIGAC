@@ -132,6 +132,9 @@
             <span><i class="registrado"></i> registradas, ainda pendentes de análise</span>
         </div>
 
+        <div id="lista" class="ancora-lista"></div>
+        <div th:replace="~{usuario/relatorios/fragmentos :: paginacao(${pagina}, '/usuario/relatorios/discentes', 'lista', 'discentes')}"></div>
+
         <div class="tabela-rolagem">
             <table class="tabela-relatorio">
                 <thead>
@@ -147,7 +150,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    <tr th:each="l : ${relatorio.linhas}">
+                    <tr th:each="l : ${pagina.itens}">
                         <td>
                             <div class="nome" th:text="${l.nome}">Nome</div>
                             <div class="sub" th:text="${l.matricula}">000000</div>
@@ -200,6 +203,8 @@
                 </tbody>
             </table>
         </div>
+
+        <div th:replace="~{usuario/relatorios/fragmentos :: paginacao(${pagina}, '/usuario/relatorios/discentes', 'lista', 'discentes')}"></div>
 
         <p class="nota">
             As horas respeitam o teto de cada categoria do barema, com a mesma regra usada na análise e no

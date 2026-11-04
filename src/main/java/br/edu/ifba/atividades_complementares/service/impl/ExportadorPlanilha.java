@@ -130,21 +130,71 @@ public class ExportadorPlanilha {
                     new Coluna("Discentes no teto", 11), new Coluna("Atividades registradas", 13),
                     new Coluna("Aprovadas", 11), new Coluna("Rejeitadas", 11), new Coluna("Pendentes", 11),
                     new Coluna("Taxa de aprovação", 12), new Coluna("Horas aproveitadas", 12),
-                    new Coluna("Média por discente (h)", 13), new Coluna("Menor índice", 10));
+                    new Coluna("Média por discente (h)", 13), new Coluna("Menor índice", 10),
+                    new Coluna("Tipos no barema", 10), new Coluna("Tipos usados", 10),
+                    new Coluna("Tipo mais usado", 50), new Coluna("Registros do tipo mais usado", 13));
 
             for (RelatorioCategorias.Linha l : relatorio.linhas()) {
+                RelatorioCategorias.LinhaTipo top = l.tipoMaisUsado();
                 p.linha()
                         .texto(l.categoria()).numero(l.teto()).numero(l.discentesComAprovada())
                         .percentual(l.getIndice()).numero(l.discentesNoTeto()).numero(l.atividades())
                         .numero(l.aprovadas()).numero(l.rejeitadas()).numero(l.emAnalise())
                         .percentual(l.isTemDecisoes() ? l.getTaxaAprovacao() : null)
                         .numero(l.horasAproveitadas()).numero(l.getMediaHoras())
-                        .texto(l.menorIndice() ? "Sim" : "");
+                        .texto(l.menorIndice() ? "Sim" : "")
+                        .numero(l.tiposNoBarema()).numero(l.tiposUsados())
+                        .texto(top == null ? null : top.getNomeCompleto())
+                        .numero(top == null ? null : top.registros());
             }
             p.observacao("Índice: parcela dos discentes do recorte que pontuaram na categoria com atividades aprovadas. "
                     + "Horas aproveitadas respeitam o teto da categoria para cada discente.");
+
+            tiposDeAtividade(p, relatorio, filtros, autor);
             return p.bytes();
         }
+    }
+
+    /** Aba com o ranking de tipos, com os mesmos filtros da tela. */
+    private static void tiposDeAtividade(Planilha p, RelatorioCategorias relatorio,
+                                         List<String> filtros, String autor) {
+        RelatorioCategorias.Tipos tipos = relatorio.tipos();
+        p.novaAba("Tipos de atividade");
+        p.titulo("Tipos de atividade mais usados — "
+                + (relatorio.baremaNome() == null ? "" : relatorio.baremaNome()));
+        p.contexto(filtros, autor);
+        p.informacao("Tipos no barema: " + tipos.tiposNoBarema()
+                + " | Usados no recorte: " + tipos.tiposUsados()
+                + " | Nunca usados: " + tipos.getTiposSemUso()
+                + " | Atividades registradas: " + tipos.registros());
+        p.colunas(
+                new Coluna("Posição geral", 9), new Coluna("Posição na categoria", 10),
+                new Coluna("Categoria", 34), new Coluna("Subcategoria", 34), new Coluna("Tipo de atividade", 50),
+                new Coluna("Unidade", 16), new Coluna("Horas por registro", 10), new Coluna("Máx. utilizações", 10),
+                new Coluna("Registros", 10), new Coluna("Participação na categoria", 12),
+                new Coluna("Utilizações", 10), new Coluna("Discentes", 10), new Coluna("Discentes no limite", 11),
+                new Coluna("Aprovadas", 10), new Coluna("Pendentes", 10), new Coluna("Rejeitadas", 10),
+                new Coluna("Taxa de aprovação", 11), new Coluna("Horas aprovadas", 11),
+                new Coluna("Situação no barema", 18));
+
+        for (RelatorioCategorias.LinhaTipo t : tipos.linhas()) {
+            p.linha()
+                    .numero(t.isSemUso() ? null : t.posicaoGeral())
+                    .numero(t.isSemUso() ? null : t.posicaoNaCategoria())
+                    .texto(t.categoria()).texto(t.subcategoria()).texto(t.descricao())
+                    .texto(t.unidade())
+                    .numero(t.noBarema() ? t.valorPorRegistro() : null)
+                    .numero(t.noBarema() ? t.maxUtilizacoes() : null)
+                    .numero(t.registros()).percentual(t.getParticipacaoNaCategoria())
+                    .numero(t.utilizacoes()).numero(t.discentes()).numero(t.discentesNoLimite())
+                    .numero(t.aprovadas()).numero(t.pendentes()).numero(t.rejeitadas())
+                    .percentual(t.isTemDecisoes() ? t.getTaxaAprovacao() : null)
+                    .numero(t.horasAprovadas())
+                    .texto(t.noBarema() ? (t.isSemUso() ? "Nunca usado" : "Vinculado") : "Fora do barema");
+        }
+        p.observacao("Posição pelo número de atividades registradas (empates dividem a posição). "
+                + "Horas aprovadas somam as atividades aprovadas antes do teto da categoria. "
+                + "Discentes no limite: já usaram todas as utilizações permitidas para o tipo.");
     }
 
     public byte[] turmas(RelatorioTurmas relatorio, List<String> filtros, String autor) {
@@ -220,7 +270,7 @@ public class ExportadorPlanilha {
     private static final class Planilha implements AutoCloseable {
 
         private final XSSFWorkbook pasta = new XSSFWorkbook();
-        private final XSSFSheet aba;
+        private XSSFSheet aba;
         private final CellStyle titulo, informacao, cabecalho, texto, numero, percentual, dataHora,
                 totalTexto, totalNumero, totalPercentual;
         private int proximaLinha = 0;
@@ -342,11 +392,25 @@ public class ExportadorPlanilha {
             informacao(valor);
         }
 
-        byte[] bytes() {
+        /** Começa outra aba no mesmo arquivo; a anterior fica com seu filtro. */
+        void novaAba(String nome) {
+            fecharAba();
+            aba = pasta.createSheet(nome);
+            proximaLinha = 0;
+            linhaCabecalho = -1;
+            quantidadeColunas = 0;
+            ultimaLinhaDeDados = -1;
+        }
+
+        private void fecharAba() {
             if (linhaCabecalho >= 0 && quantidadeColunas > 0) {
                 int ultima = Math.max(linhaCabecalho, ultimaLinhaDeDados);
                 aba.setAutoFilter(new CellRangeAddress(linhaCabecalho, ultima, 0, quantidadeColunas - 1));
             }
+        }
+
+        byte[] bytes() {
+            fecharAba();
             try (ByteArrayOutputStream saida = new ByteArrayOutputStream()) {
                 pasta.write(saida);
                 return saida.toByteArray();

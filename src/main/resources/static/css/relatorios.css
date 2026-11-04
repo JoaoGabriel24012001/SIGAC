@@ -363,6 +363,66 @@ a.indicador:hover { border-color: #94a3b8; text-decoration: none; }
 .comissao { list-style: none; padding: 0; margin: 0; font-size: .76rem; line-height: 1.55; }
 .comissao li::before { content: "• "; color: #9ca3af; }
 
+/* ── Paginação ──────────────────────────────── */
+.paginacao {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem 1rem;
+    margin: .6rem 0;
+    font-size: .82rem;
+    color: #4b5563;
+}
+.pag-info strong { color: #111827; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pag-numeros { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
+.pag-numeros a,
+.pag-numeros span,
+.pag-tamanho a,
+.pag-tamanho span.pag-atual {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2rem;
+    height: 2rem;
+    padding: 0 .55rem;
+    border-radius: 6px;
+    font-variant-numeric: tabular-nums;
+}
+.pag-numeros a,
+.pag-tamanho a {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #1a3a6b;
+    text-decoration: none;
+}
+.pag-numeros a:hover,
+.pag-tamanho a:hover { background: #f1f5f9; text-decoration: none; }
+.pag-atual { background: #1a3a6b; color: #fff; font-weight: 600; border: 1px solid #1a3a6b; }
+.pag-seta.desativada { color: #c0c4ca; border: 1px solid #eef0f3; }
+.pag-salto { color: #9ca3af; min-width: 1.2rem !important; padding: 0 !important; }
+.pag-tamanho { display: inline-flex; align-items: center; gap: .25rem; }
+.pag-tamanho a, .pag-tamanho span.pag-atual { min-width: 2.4rem; height: 1.75rem; font-size: .78rem; }
+.pag-impressao { display: none; }
+.ancora-lista { scroll-margin-top: 1rem; }
+
+/* ── Tipos de atividade (relatório de categorias) ── */
+.secao-tipos {
+    margin-top: 2rem;
+    padding-top: 1.4rem;
+    border-top: 1px solid #e5e7eb;
+    scroll-margin-top: 1rem;
+}
+.secao-tipos .descricao-secao { color: #6b7280; font-size: .88rem; margin: -.4rem 0 1rem; max-width: 760px; }
+.indicador .valor.valor-texto { font-size: 1rem; line-height: 1.35; }
+a.indicador { color: inherit; text-decoration: none; }
+a.indicador:hover { border-color: #94a3b8; }
+.tipo-top { font-size: .82rem; color: #111827; line-height: 1.4; }
+.tipo-contexto { font-size: .7rem; color: #6b7280; text-transform: uppercase; letter-spacing: .02em; margin-bottom: .1rem; }
+.tabela-tipos td:nth-child(2) { min-width: 300px; }
+.tabela-tipos .nome { margin-right: .35rem; }
+.tabela-tipos tr.sem-uso .nome { color: #6b7280; }
+
 /* ── Cabeçalho que só aparece na impressão ──── */
 .cabecalho-impressao { display: none; }
 
@@ -379,7 +439,9 @@ a.indicador:hover { border-color: #94a3b8; text-decoration: none; }
 
     body { background: #fff; font-size: 10pt; }
     header, footer, .abas, .filtros-relatorio, .acoes-relatorio, .nao-imprimir,
-    .alerta, .recorte { display: none !important; }
+    .alerta, .recorte, .paginacao { display: none !important; }
+    .pag-impressao { display: block; font-size: 8pt; color: #374151; margin: 4pt 0; }
+    .secao-tipos { break-before: page; border-top: none; margin-top: 0; }
 
     .container, .container.relatorio { max-width: none; padding: 0; margin: 0; }
     .topo-relatorio p { display: none; }
