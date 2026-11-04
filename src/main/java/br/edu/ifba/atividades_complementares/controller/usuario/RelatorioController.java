@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import br.edu.ifba.atividades_complementares.dto.relatorio.FiltroRelatorio;
+import br.edu.ifba.atividades_complementares.dto.relatorio.Pagina;
 import br.edu.ifba.atividades_complementares.security.UsuarioDetails;
 import br.edu.ifba.atividades_complementares.service.RelatorioService;
 import br.edu.ifba.atividades_complementares.service.impl.ExportadorPlanilha;
@@ -59,7 +60,9 @@ public class RelatorioController {
 
     @GetMapping("/discentes")
     public String discentes(@ModelAttribute("filtro") FiltroRelatorio filtro, Model model) {
-        model.addAttribute("relatorio", relatorioService.discentes(filtro));
+        var relatorio = relatorioService.discentes(filtro);
+        model.addAttribute("relatorio", relatorio);
+        model.addAttribute("pagina", paginar(relatorio.linhas(), filtro));
         prepararFiltros(filtro, model);
         return "usuario/relatorios/discentes";
     }
@@ -91,7 +94,9 @@ public class RelatorioController {
 
     @GetMapping("/submissoes")
     public String submissoes(@ModelAttribute("filtro") FiltroRelatorio filtro, Model model) {
-        model.addAttribute("relatorio", relatorioService.submissoes(filtro));
+        var relatorio = relatorioService.submissoes(filtro);
+        model.addAttribute("relatorio", relatorio);
+        model.addAttribute("pagina", paginar(relatorio.linhas(), filtro));
         model.addAttribute("diasParada", RelatorioService.DIAS_SEM_MOVIMENTACAO);
         prepararFiltros(filtro, model);
         return "usuario/relatorios/submissoes";
@@ -108,7 +113,9 @@ public class RelatorioController {
 
     @GetMapping("/categorias")
     public String categorias(@ModelAttribute("filtro") FiltroRelatorio filtro, Model model) {
-        model.addAttribute("relatorio", relatorioService.categorias(filtro));
+        var relatorio = relatorioService.categorias(filtro);
+        model.addAttribute("relatorio", relatorio);
+        model.addAttribute("pagina", paginar(relatorio.tipos().linhas(), filtro));
         prepararFiltros(filtro, model);
         return "usuario/relatorios/categorias";
     }
@@ -159,6 +166,14 @@ public class RelatorioController {
         model.addAttribute("opcoes", relatorioService.opcoes());
         model.addAttribute("descricaoFiltros", descricao(filtro));
         model.addAttribute("geradoEm", LocalDateTime.now());
+    }
+
+    /**
+     * Só a página pedida vai para a tela; os totais do topo já foram
+     * calculados sobre o recorte inteiro, e a exportação leva tudo.
+     */
+    private static <T> Pagina<T> paginar(List<T> linhas, FiltroRelatorio filtro) {
+        return Pagina.de(linhas, filtro.paginaEscolhida(), filtro.tamanhoEscolhido());
     }
 
     private List<String> descricao(FiltroRelatorio filtro) {

@@ -10,6 +10,7 @@ import org.springframework.stereotype.Repository;
 
 import br.edu.ifba.atividades_complementares.model.AnaliseAvaliador;
 import br.edu.ifba.atividades_complementares.model.BaremaCategoria;
+import br.edu.ifba.atividades_complementares.model.BaremaTipoAtividade;
 import br.edu.ifba.atividades_complementares.model.Discente;
 import br.edu.ifba.atividades_complementares.model.RegistroAtividade;
 import br.edu.ifba.atividades_complementares.model.enums.StatusSubmissao;
@@ -59,6 +60,24 @@ public class RelatorioRepository {
                 LEFT JOIN FETCH t.subcategoria s
                 LEFT JOIN FETCH s.categoria
                 """, RegistroAtividade.class)
+                .getResultList();
+    }
+
+    /**
+     * Tipos de atividade vinculados a um barema, com categoria (direta ou
+     * pela subcategoria) e unidade já carregadas.
+     */
+    public List<BaremaTipoAtividade> tiposDoBarema(UUID baremaId) {
+        return em.createQuery("""
+                SELECT bta FROM BaremaTipoAtividade bta
+                JOIN FETCH bta.tipoAtividade t
+                LEFT JOIN FETCH t.categoria
+                LEFT JOIN FETCH t.subcategoria s
+                LEFT JOIN FETCH s.categoria
+                JOIN FETCH bta.unidade
+                WHERE bta.id.baremaId = :baremaId
+                """, BaremaTipoAtividade.class)
+                .setParameter("baremaId", baremaId)
                 .getResultList();
     }
 

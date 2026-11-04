@@ -40,6 +40,7 @@ import br.edu.ifba.atividades_complementares.exception.RecursoNaoEncontradoExcep
 import br.edu.ifba.atividades_complementares.model.AnaliseAvaliador;
 import br.edu.ifba.atividades_complementares.model.Barema;
 import br.edu.ifba.atividades_complementares.model.BaremaCategoria;
+import br.edu.ifba.atividades_complementares.model.BaremaTipoAtividade;
 import br.edu.ifba.atividades_complementares.model.Comprovante;
 import br.edu.ifba.atividades_complementares.model.Discente;
 import br.edu.ifba.atividades_complementares.model.RegistroAtividade;
@@ -52,6 +53,7 @@ import br.edu.ifba.atividades_complementares.model.enums.StatusRegistro;
 import br.edu.ifba.atividades_complementares.model.enums.StatusSubmissao;
 import br.edu.ifba.atividades_complementares.repository.AnaliseAvaliadorRepository;
 import br.edu.ifba.atividades_complementares.repository.BaremaRepository;
+import br.edu.ifba.atividades_complementares.repository.CategoriaRepository;
 import br.edu.ifba.atividades_complementares.repository.DiscenteRepository;
 import br.edu.ifba.atividades_complementares.repository.RegistroAtividadeRepository;
 import br.edu.ifba.atividades_complementares.repository.RelatorioRepository;
@@ -73,6 +75,7 @@ public class RelatorioServiceImpl implements RelatorioService {
     private final AnaliseAvaliadorRepository analiseRepository;
     private final DiscenteRepository discenteRepository;
     private final BaremaRepository baremaRepository;
+    private final CategoriaRepository categoriaRepository;
     private final UsuarioRepository usuarioRepository;
     private final ApuradorBarema apurador;
     private final GeradorCodigoVerificacao geradorCodigo;
@@ -485,7 +488,7 @@ public class RelatorioServiceImpl implements RelatorioService {
         Base base = carregarBase();
         Barema barema = baremaDoRelatorio(f, base);
         if (barema == null) {
-            return new RelatorioCategorias(null, null, 0, 0, 0, List.of());
+            return new RelatorioCategorias(null, null, 0, 0, 0, List.of(), RelatorioCategorias.Tipos.vazio());
         }
 
         List<BaremaCategoria> categorias = new ArrayList<>(base.categoriasDe(barema));
@@ -504,6 +507,17 @@ public class RelatorioServiceImpl implements RelatorioService {
             acumulado.put(bc.getCategoria().getId(), new AcumuladorCategoria(bc));
         }
 
+        // Um acumulador por tipo vinculado ao barema, na ordem do barema;
+        // tipos que saíram do barema mas ainda têm registros entram depois
+        Map<UUID, AcumuladorTipo> porTipo = new LinkedHashMap<>();
+        List<BaremaTipoAtividade> vinculos = new ArrayList<>(relatorioRepository.tiposDoBarema(barema.getId()));
+        vinculos.sort(Comparator.comparingInt((BaremaTipoAtividade v) -> ordemDaCategoria(acumulado,
+                        ApuradorBarema.categoriaDe(v.getTipoAtividade())))
+                .thenComparingInt(v -> v.getOrdemExibicao() == null ? Integer.MAX_VALUE : v.getOrdemExibicao()));
+        for (BaremaTipoAtividade v : vinculos) {
+            porTipo.put(v.getTipoAtividade().getId(), new AcumuladorTipo(v.getTipoAtividade(), v));
+        }
+
         int comMinimo = 0;
         for (Discente d : recorte) {
             List<RegistroAtividade> registros = base.registrosDe(d);
@@ -511,10 +525,25 @@ public class RelatorioServiceImpl implements RelatorioService {
                     r -> r.getStatus() == StatusRegistro.APROVADA, "Nenhuma atividade foi aprovada.");
             if (aprovadas.categorias() >= minimo && aprovadas.totalAtividades() > 0) comMinimo++;
 
+            Map<UUID, Integer> usosDoDiscente = new HashMap<>();
             for (RegistroAtividade r : registros) {
                 AcumuladorCategoria acc = acumulado.get(ApuradorBarema.categoriaDe(r.getTipoAtividade()));
                 if (acc != null) acc.contarAtividade(r.getStatus());
+
+                AcumuladorTipo tipo = porTipo.computeIfAbsent(r.getTipoAtividade().getId(),
+                        id -> new AcumuladorTipo(r.getTipoAtividade(), null));
+                tipo.contarRegistro(r);
+                if (r.getStatus().contaParaLimite()) {
+                    usosDoDiscente.merge(tipo.id, quantidade(r), Integer::sum);
+                }
             }
+            // Discentes distintos por tipo e quem já esgotou as utilizações
+            for (Map.Entry<UUID, Integer> uso : usosDoDiscente.entrySet()) {
+                porTipo.get(uso.getKey()).contarDiscente(uso.getValue());
+            }
+            registros.stream().map(r -> r.getTipoAtividade().getId()).distinct()
+                    .filter(id -> !usosDoDiscente.containsKey(id))
+                    .forEach(id -> porTipo.get(id).contarDiscente(0));
 
             Map<String, ParecerResponse.Categoria> porNome = porNome(aprovadas.detalhe());
             for (AcumuladorCategoria acc : acumulado.values()) {
@@ -522,16 +551,40 @@ public class RelatorioServiceImpl implements RelatorioService {
             }
         }
 
+        // ── Tipos: posições pelo número de registros ────────────────────
+        Map<UUID, Integer> registrosPorCategoria = new HashMap<>();
+        for (AcumuladorTipo t : porTipo.values()) {
+            if (t.categoriaId != null) registrosPorCategoria.merge(t.categoriaId, t.registros, Integer::sum);
+        }
+        Map<UUID, Integer> posicaoGeral = posicoes(porTipo.values().stream().toList());
+        Map<UUID, Integer> posicaoNaCategoria = new HashMap<>();
+        porTipo.values().stream()
+                .collect(Collectors.groupingBy(t -> t.categoriaId == null ? SEM_CATEGORIA : t.categoriaId))
+                .values()
+                .forEach(grupo -> posicaoNaCategoria.putAll(posicoes(grupo)));
+
+        List<RelatorioCategorias.LinhaTipo> todosOsTipos = porTipo.values().stream()
+                .map(t -> t.linha(ordemDaCategoria(acumulado, t.categoriaId),
+                        registrosPorCategoria.getOrDefault(t.categoriaId, 0),
+                        posicaoGeral.get(t.id), posicaoNaCategoria.get(t.id)))
+                .toList();
+
+        // ── Categorias ──────────────────────────────────────────────────
         int discentes = recorte.size();
         List<RelatorioCategorias.Linha> linhas = acumulado.values().stream()
-                .map(acc -> acc.linha(discentes))
+                .map(acc -> {
+                    List<RelatorioCategorias.LinhaTipo> daCategoria = todosOsTipos.stream()
+                            .filter(t -> acc.id.equals(t.categoriaId()))
+                            .toList();
+                    return acc.linha(discentes, daCategoria);
+                })
                 .toList();
 
         // Destaca a(s) categoria(s) de menor índice, quando há a quem comparar
         int menor = linhas.stream().mapToInt(RelatorioCategorias.Linha::getIndice).min().orElse(100);
         boolean destacar = discentes > 0 && linhas.size() > 1 && menor < 100;
         List<RelatorioCategorias.Linha> marcadas = new ArrayList<>(linhas.stream()
-                .map(l -> destacar && l.getIndice() == menor ? comDestaque(l) : l)
+                .map(l -> destacar && l.getIndice() == menor ? l.comDestaque() : l)
                 .toList());
 
         if (!"barema".equals(f.getOrdem())) {
@@ -540,13 +593,87 @@ public class RelatorioServiceImpl implements RelatorioService {
         }
 
         return new RelatorioCategorias(barema.getId(), barema.getNome(), discentes,
-                minimo, comMinimo, marcadas);
+                minimo, comMinimo, marcadas, tipos(f, todosOsTipos, acumulado));
     }
 
-    private static RelatorioCategorias.Linha comDestaque(RelatorioCategorias.Linha l) {
-        return new RelatorioCategorias.Linha(l.categoria(), l.ordem(), l.teto(), l.discentes(),
-                l.discentesComAprovada(), l.discentesNoTeto(), l.atividades(), l.aprovadas(),
-                l.rejeitadas(), l.emAnalise(), l.horasAproveitadas(), true);
+    private static final UUID SEM_CATEGORIA = new UUID(0, 0);
+
+    /** O recorte do ranking de tipos: filtros de categoria e uso, e a ordenação. */
+    private static RelatorioCategorias.Tipos tipos(FiltroRelatorio f,
+                                                   List<RelatorioCategorias.LinhaTipo> todos,
+                                                   Map<UUID, AcumuladorCategoria> categorias) {
+        int noBarema = (int) todos.stream().filter(RelatorioCategorias.LinhaTipo::noBarema).count();
+        int usados = (int) todos.stream().filter(t -> t.noBarema() && !t.isSemUso()).count();
+        int registros = todos.stream().mapToInt(RelatorioCategorias.LinhaTipo::registros).sum();
+        // Mesmo desempate do ranking: mais registros, depois mais discentes
+        RelatorioCategorias.LinhaTipo maisUsado = todos.stream()
+                .filter(t -> !t.isSemUso())
+                .min(Comparator.comparingInt(RelatorioCategorias.LinhaTipo::posicaoGeral)
+                        .thenComparing(Comparator.comparingInt(RelatorioCategorias.LinhaTipo::discentes).reversed())
+                        .thenComparingInt(RelatorioCategorias.LinhaTipo::categoriaOrdem)
+                        .thenComparingInt(RelatorioCategorias.LinhaTipo::ordemNoBarema))
+                .orElse(null);
+        int empatados = maisUsado == null ? 0 : (int) todos.stream()
+                .filter(t -> t != maisUsado && !t.isSemUso() && t.registros() == maisUsado.registros())
+                .count();
+
+        UUID categoria = f.categoriaId();
+        AcumuladorCategoria escolhida = categoria == null ? null : categorias.get(categoria);
+        String uso = f.usoEscolhido();
+
+        List<RelatorioCategorias.LinhaTipo> filtrados = new ArrayList<>(todos.stream()
+                .filter(t -> escolhida == null || escolhida.id.equals(t.categoriaId()))
+                .filter(t -> uso == null || ("COM".equals(uso) ? !t.isSemUso() : t.isSemUso()))
+                .toList());
+
+        Comparator<RelatorioCategorias.LinhaTipo> ordemDoBarema =
+                Comparator.comparingInt(RelatorioCategorias.LinhaTipo::categoriaOrdem)
+                        .thenComparing(t -> !t.noBarema())
+                        .thenComparingInt(RelatorioCategorias.LinhaTipo::ordemNoBarema);
+        Comparator<RelatorioCategorias.LinhaTipo> criterio = switch (f.ordemTiposEscolhida()) {
+            case "discentes" -> Comparator.comparingInt(RelatorioCategorias.LinhaTipo::discentes).reversed()
+                    .thenComparing(Comparator.comparingInt(RelatorioCategorias.LinhaTipo::registros).reversed());
+            case "horas" -> Comparator.comparingInt(RelatorioCategorias.LinhaTipo::horasAprovadas).reversed()
+                    .thenComparing(Comparator.comparingInt(RelatorioCategorias.LinhaTipo::registros).reversed());
+            case "barema" -> ordemDoBarema;
+            default -> Comparator.comparingInt(RelatorioCategorias.LinhaTipo::registros).reversed()
+                    .thenComparing(Comparator.comparingInt(RelatorioCategorias.LinhaTipo::discentes).reversed());
+        };
+        filtrados.sort(criterio.thenComparing(ordemDoBarema));
+
+        return new RelatorioCategorias.Tipos(filtrados, noBarema, usados, registros,
+                escolhida == null ? null : escolhida.nome, maisUsado, empatados);
+    }
+
+    /**
+     * Posição de cada tipo pelo número de registros, em competição: empates
+     * dividem a posição e a seguinte salta (1, 2, 2, 4). Tipos sem uso ficam
+     * sem posição (zero).
+     */
+    private static Map<UUID, Integer> posicoes(List<AcumuladorTipo> tipos) {
+        List<AcumuladorTipo> ordenados = new ArrayList<>(tipos);
+        ordenados.sort(Comparator.comparingInt((AcumuladorTipo t) -> t.registros).reversed());
+        Map<UUID, Integer> posicoes = new HashMap<>();
+        int posicao = 0, anterior = -1;
+        for (int i = 0; i < ordenados.size(); i++) {
+            AcumuladorTipo t = ordenados.get(i);
+            if (t.registros != anterior) {
+                posicao = i + 1;
+                anterior = t.registros;
+            }
+            posicoes.put(t.id, t.registros == 0 ? 0 : posicao);
+        }
+        return posicoes;
+    }
+
+    private static int ordemDaCategoria(Map<UUID, AcumuladorCategoria> categorias, UUID categoriaId) {
+        AcumuladorCategoria acc = categoriaId == null ? null : categorias.get(categoriaId);
+        return acc == null ? Integer.MAX_VALUE : acc.ordem;
+    }
+
+    private static int quantidade(RegistroAtividade r) {
+        Integer q = r.getQuantidadeUtilizacoes();
+        return q == null || q < 1 ? 1 : q;
     }
 
     /** O barema escolhido; sem escolha, o que tem mais discentes vinculados. */
@@ -777,6 +904,15 @@ public class RelatorioServiceImpl implements RelatorioService {
         PerfilUsuario perfil = f.perfilEscolhido();
         if (perfil != null) {
             descricao.add("Perfil: " + UsuarioListaResponse.descricaoDe(perfil));
+        }
+
+        if (f.categoriaId() != null) {
+            categoriaRepository.findById(f.categoriaId())
+                    .ifPresent(c -> descricao.add("Tipos da categoria: " + c.getNome()));
+        }
+        String uso = f.usoEscolhido();
+        if (uso != null) {
+            descricao.add("COM".equals(uso) ? "Tipos: só os usados" : "Tipos: só os nunca usados");
         }
         return descricao;
     }
@@ -1012,6 +1148,7 @@ public class RelatorioServiceImpl implements RelatorioService {
     }
 
     private static final class AcumuladorCategoria {
+        private final UUID id;
         private final String nome;
         private final int ordem;
         private final int teto;
@@ -1019,6 +1156,7 @@ public class RelatorioServiceImpl implements RelatorioService {
         private int horas;
 
         AcumuladorCategoria(BaremaCategoria bc) {
+            this.id = bc.getCategoria().getId();
             this.nome = bc.getCategoria().getNome();
             this.ordem = bc.getOrdemExibicao() == null ? Integer.MAX_VALUE : bc.getOrdemExibicao();
             this.teto = teto(bc);
@@ -1041,10 +1179,72 @@ public class RelatorioServiceImpl implements RelatorioService {
             if (teto > 0 && apuracao.horasAproveitadas() >= teto) discentesNoTeto++;
         }
 
-        RelatorioCategorias.Linha linha(int discentes) {
+        RelatorioCategorias.Linha linha(int discentes, List<RelatorioCategorias.LinhaTipo> tipos) {
+            int noBarema = (int) tipos.stream().filter(RelatorioCategorias.LinhaTipo::noBarema).count();
+            int usados = (int) tipos.stream().filter(t -> t.noBarema() && !t.isSemUso()).count();
+            RelatorioCategorias.LinhaTipo maisUsado = tipos.stream()
+                    .filter(t -> !t.isSemUso())
+                    .min(Comparator.comparingInt(RelatorioCategorias.LinhaTipo::posicaoNaCategoria)
+                            .thenComparing(Comparator.comparingInt(RelatorioCategorias.LinhaTipo::discentes).reversed())
+                            .thenComparingInt(RelatorioCategorias.LinhaTipo::ordemNoBarema))
+                    .orElse(null);
             return new RelatorioCategorias.Linha(nome, ordem, teto, discentes,
                     discentesComAprovada, discentesNoTeto, atividades, aprovadas,
-                    rejeitadas, emAnalise, horas, false);
+                    rejeitadas, emAnalise, horas, false, id, noBarema, usados, maisUsado);
+        }
+    }
+
+    /** Uso de um tipo de atividade no recorte. */
+    private static final class AcumuladorTipo {
+        private final UUID id;
+        private final UUID categoriaId;
+        private final String descricao, subcategoria, unidade, categoriaNome;
+        private final int ordemNoBarema, valor, maxUtilizacoes;
+        private final boolean noBarema;
+        private int registros, utilizacoes, discentes, discentesNoLimite,
+                aprovadas, rejeitadas, pendentes, horasAprovadas;
+
+        AcumuladorTipo(TipoAtividade tipo, BaremaTipoAtividade vinculo) {
+            this.id = tipo.getId();
+            this.categoriaId = ApuradorBarema.categoriaDe(tipo);
+            this.descricao = tipo.getDescricao();
+            this.subcategoria = tipo.getSubcategoria() == null ? null : tipo.getSubcategoria().getNome();
+            this.categoriaNome = tipo.getSubcategoria() != null
+                    ? tipo.getSubcategoria().getCategoria().getNome()
+                    : (tipo.getCategoria() == null ? "Sem categoria" : tipo.getCategoria().getNome());
+            this.noBarema = vinculo != null;
+            this.unidade = vinculo == null || vinculo.getUnidade() == null ? null : vinculo.getUnidade().getDescricao();
+            this.ordemNoBarema = vinculo == null || vinculo.getOrdemExibicao() == null
+                    ? Integer.MAX_VALUE : vinculo.getOrdemExibicao();
+            this.valor = vinculo == null ? 0 : nz(vinculo.getValorPorRegistro());
+            this.maxUtilizacoes = vinculo == null ? 0 : nz(vinculo.getMaxUtilizacoes());
+        }
+
+        void contarRegistro(RegistroAtividade r) {
+            registros++;
+            utilizacoes += quantidade(r);
+            switch (r.getStatus()) {
+                case APROVADA -> {
+                    aprovadas++;
+                    horasAprovadas += nz(r.getValorComputado());
+                }
+                case REJEITADA -> rejeitadas++;
+                default -> pendentes++;
+            }
+        }
+
+        /** Um discente que registrou o tipo, com as utilizações que ainda contam. */
+        void contarDiscente(int usosQueContam) {
+            discentes++;
+            if (maxUtilizacoes > 0 && usosQueContam >= maxUtilizacoes) discentesNoLimite++;
+        }
+
+        RelatorioCategorias.LinhaTipo linha(int categoriaOrdem, int registrosDaCategoria,
+                                            int posicaoGeral, int posicaoNaCategoria) {
+            return new RelatorioCategorias.LinhaTipo(id, descricao, subcategoria, categoriaId,
+                    categoriaNome, categoriaOrdem, ordemNoBarema, unidade, valor, maxUtilizacoes, noBarema,
+                    registros, utilizacoes, discentes, discentesNoLimite, aprovadas, rejeitadas,
+                    pendentes, horasAprovadas, registrosDaCategoria, posicaoGeral, posicaoNaCategoria);
         }
     }
 

@@ -66,6 +66,55 @@
     <span th:text="${#strings.listJoin(descricaoFiltros, ' · ')}">filtros</span>
 </p>
 
+<!--
+    Navegação entre páginas de uma tabela longa.
+    pagina: dto Pagina; base: endereço do relatório; ancora: id do trecho a
+    rolar até a tabela ('' para o topo); rotulo: o que está sendo contado.
+    Os filtros da URL são mantidos; trocar o tamanho volta para a página 1.
+-->
+<th:block th:fragment="paginacao(pagina, base, ancora, rotulo)">
+<nav class="paginacao" th:if="${pagina.total > 0}" aria-label="Paginação"
+     th:with="sufixo=${#strings.isEmpty(ancora)} ? '' : '#' + ${ancora}">
+    <span class="pag-info">
+        <th:block th:if="${pagina.variasPaginas}">
+            <strong th:text="|${pagina.primeiro}–${pagina.ultimo}|">1–25</strong> de
+        </th:block>
+        <strong th:text="${pagina.total}">0</strong> <span th:text="${rotulo}">itens</span>
+    </span>
+
+    <div class="pag-numeros" th:if="${pagina.variasPaginas}">
+        <a th:if="${pagina.temAnterior}" class="pag-seta" rel="prev"
+           th:href="@{${base}} + ${filtro.queryPagina(pagina.numero - 1)} + ${sufixo}">&lsaquo; Anterior</a>
+        <span th:unless="${pagina.temAnterior}" class="pag-seta desativada" aria-hidden="true">&lsaquo; Anterior</span>
+
+        <th:block th:each="n : ${pagina.numeros}">
+            <span th:if="${n == 0}" class="pag-salto" aria-hidden="true">&hellip;</span>
+            <span th:if="${n == pagina.numero}" class="pag-atual" aria-current="page" th:text="${n}">1</span>
+            <a th:if="${n != 0 and n != pagina.numero}"
+               th:href="@{${base}} + ${filtro.queryPagina(n)} + ${sufixo}"
+               th:text="${n}" th:attr="aria-label=|Página ${n}|">2</a>
+        </th:block>
+
+        <a th:if="${pagina.temProxima}" class="pag-seta" rel="next"
+           th:href="@{${base}} + ${filtro.queryPagina(pagina.numero + 1)} + ${sufixo}">Próxima &rsaquo;</a>
+        <span th:unless="${pagina.temProxima}" class="pag-seta desativada" aria-hidden="true">Próxima &rsaquo;</span>
+    </div>
+
+    <span class="pag-tamanho" th:if="${pagina.mostrarTamanhos}">
+        Por página:
+        <th:block th:each="t : ${pagina.tamanhos}">
+            <span th:if="${t == pagina.tamanho}" class="pag-atual" th:text="${t}">25</span>
+            <a th:unless="${t == pagina.tamanho}"
+               th:href="@{${base}} + ${filtro.queryTamanho(t)} + ${sufixo}" th:text="${t}">50</a>
+        </th:block>
+    </span>
+</nav>
+<p class="pag-impressao" th:if="${pagina.variasPaginas}"
+   th:text="|Página ${pagina.numero} de ${pagina.totalPaginas} (linhas ${pagina.primeiro} a ${pagina.ultimo} de ${pagina.total}). Para o recorte completo, exporte a planilha.|">
+    Página 1 de 2.
+</p>
+</th:block>
+
 <footer th:fragment="rodape">
     <p>IFBA Campus Vitória da Conquista &mdash; Bacharelado em Sistemas de Informação</p>
 </footer>

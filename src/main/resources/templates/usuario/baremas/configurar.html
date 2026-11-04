@@ -141,6 +141,30 @@
         .nota-secao { font-size: 11.5px; color: #6b7280; margin: 0 0 10px; }
 
         .cfg-acoes { margin-top: 18px; display: flex; justify-content: flex-end; gap: 10px; }
+
+        /* ── Paginação dos tipos: uma categoria por página ───────── */
+        .paginas-cat { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+        .paginas-cat button { display: inline-flex; align-items: center; gap: 6px; background: #fff;
+                              border: 1px solid #d1d5db; color: #374151; border-radius: 16px;
+                              padding: 5px 11px; font-size: 12px; cursor: pointer; max-width: 100%;
+                              text-align: left; line-height: 1.3; }
+        .paginas-cat button:hover { background: #f3f4f6; }
+        .paginas-cat button .qtd { background: #eef2f7; color: #1a3a6b; border-radius: 10px;
+                                   padding: 0 7px; font-size: 11px; font-weight: 600; }
+        .paginas-cat button.atual { background: #1a3a6b; border-color: #1a3a6b; color: #fff; }
+        .paginas-cat button.atual .qtd { background: rgba(255,255,255,.18); color: #fff; }
+        .paginas-cat button.orfa { border-color: #fcd34d; }
+        .paginas-cat button.todas { border-style: dashed; }
+        .navegar-cat { display: flex; justify-content: space-between; align-items: center; gap: 10px;
+                       margin-top: 10px; padding-top: 10px; border-top: 1px dashed #e2e5ea; flex-wrap: wrap; }
+        .navegar-cat button { background: #fff; border: 1px solid #bfdbfe; color: #1d4ed8;
+                              border-radius: 5px; padding: 6px 12px; font-size: 12px; cursor: pointer;
+                              max-width: 48%; text-align: left; }
+        .navegar-cat button:hover { background: #eff6ff; }
+        .navegar-cat button:disabled { color: #c0c4ca; border-color: #eef0f3; cursor: default; background: #fff; }
+        .navegar-cat .posicao { font-size: 11.5px; color: #6b7280; }
+        .dropdown-mais { padding: 8px 12px; font-size: 11.5px; color: #6b7280; background: #f9fafb;
+                         border-top: 1px solid #f3f4f6; text-align: center; }
     </style>
 </head>
 <body>
@@ -246,8 +270,17 @@
                 o movimento acontece dentro da própria categoria.
             </p>
 
+            <div class="paginas-cat" id="paginas-tip" role="tablist"
+                 aria-label="Categorias dos tipos vinculados"></div>
+
             <div id="chips-tip">
                 <div class="vazio-chip">Nenhum tipo de atividade vinculado.</div>
+            </div>
+
+            <div class="navegar-cat" id="navegar-tip" hidden>
+                <button type="button" id="cat-anterior">&lsaquo; Anterior</button>
+                <span class="posicao" id="cat-posicao"></span>
+                <button type="button" id="cat-proxima">Próxima &rsaquo;</button>
             </div>
         </div>
 
@@ -347,6 +380,15 @@ const tipVinculados      = lerJson(/*[[${tiposVinculadosJson}]]*/ '[]');
 // ordem em que os campos ocultos são gerados e grava 1, 2, 3...
 const estado = { cat: [], tip: [] };
 const filtros = { categoriaId: '', subcategoriaId: '' };
+
+// Paginação dos tipos vinculados: uma categoria por página. TODAS mostra
+// tudo de uma vez. Só muda o que é desenhado — o salvamento lê estado.tip
+// inteiro, então tipos de outras páginas continuam no barema.
+const TODAS = '__todas';
+let paginaTipos = null;   // categoriaId da página aberta, TODAS ou null (ainda não escolhida)
+
+// Resultados da busca desenhados de uma vez; acima disso, pede para refinar.
+const LIMITE_BUSCA = 40;
 
 // ── Inicialização a partir do que já está salvo ─────────────────────────
 // O controller entrega as listas já ordenadas por ordem_exibicao.
@@ -650,7 +692,24 @@ function renderTipos() {
   // grupo — é a mesma numeração da planilha do PPC. O data-idx continua
   // apontando para a posição real em estado.tip.
   const podeArrastar = !filtroAtivo();
-  gruposDeTipos().forEach((grupo, posGrupo) => {
+  const grupos = gruposDeTipos();
+  const pagina = paginaValida(grupos);
+  renderPaginasTipos(grupos, pagina);
+
+  if (pagina !== TODAS) {
+    const grupoAberto = grupos.find(g => g.categoriaId === pagina);
+    const fora = estado.tip.length - (grupoAberto ? grupoAberto.itens.length : 0);
+    if (fora > 0 && !filtroAtivo()) {
+      const info = document.createElement('div');
+      info.className = 'filtro-info';
+      info.innerHTML = 'Mostrando <strong>' + escapeHtml(grupoAberto ? grupoAberto.nome : '')
+        + '</strong>. Os outros <strong>' + fora + '</strong> tipo(s) estão nas demais páginas e continuam no barema.';
+      cont.appendChild(info);
+    }
+  }
+
+  grupos.forEach((grupo, posGrupo) => {
+    if (pagina !== TODAS && grupo.categoriaId !== pagina) return;
     const visiveisNoGrupo = grupo.itens.filter(x => passaFiltro(x.item));
     if (!visiveisNoGrupo.length && filtroAtivo()) return;
 
@@ -719,6 +778,72 @@ function renderTipos() {
   });
   renderSubcategorias();
   atualizarInfoTipos();
+}
+
+// ── Paginação dos tipos por categoria ──────────────────────────────────
+
+/** Página a abrir: a escolhida, se ainda existe; senão a primeira com tipos. */
+function paginaValida(grupos) {
+  if (paginaTipos === TODAS) return TODAS;
+  const temVisiveis = g => g.itens.some(x => passaFiltro(x.item));
+  const aberta = grupos.find(g => g.categoriaId === paginaTipos);
+  // Com filtro, uma página que ficou sem nenhum tipo visível cede a vez
+  if (aberta && (!filtroAtivo() || temVisiveis(aberta))) return paginaTipos;
+  const primeira = grupos.find(g => filtroAtivo() ? temVisiveis(g) : g.itens.length) || grupos[0];
+  paginaTipos = primeira ? primeira.categoriaId : TODAS;
+  return paginaTipos;
+}
+
+function abrirPaginaTipos(categoriaId) {
+  paginaTipos = categoriaId;
+  renderTipos();
+  const secao = $('#paginas-tip');
+  if (secao && secao.getBoundingClientRect().top < 0) {
+    secao.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function renderPaginasTipos(grupos, pagina) {
+  const barra = $('#paginas-tip');
+  const nav = $('#navegar-tip');
+  if (!barra) return;
+
+  // Com uma categoria só, não há o que paginar
+  if (grupos.length <= 1) {
+    barra.innerHTML = '';
+    if (nav) nav.hidden = true;
+    return;
+  }
+
+  const contar = g => filtroAtivo() ? g.itens.filter(x => passaFiltro(x.item)).length : g.itens.length;
+  barra.innerHTML = grupos.map((g, i) =>
+      '<button type="button" role="tab" data-pagina="' + escapeHtml(g.categoriaId) + '"'
+      + ' class="' + (g.categoriaId === pagina ? 'atual' : '') + (g.orfao ? ' orfa' : '') + '"'
+      + ' aria-selected="' + (g.categoriaId === pagina) + '">'
+      + (g.orfao ? '' : (i + 1) + '. ') + escapeHtml(g.nome)
+      + ' <span class="qtd">' + contar(g) + '</span></button>'
+    ).join('')
+    + '<button type="button" role="tab" data-pagina="' + TODAS + '" class="todas'
+    + (pagina === TODAS ? ' atual' : '') + '" aria-selected="' + (pagina === TODAS) + '">'
+    + 'Todas as categorias <span class="qtd">'
+    + (filtroAtivo() ? estado.tip.filter(passaFiltro).length : estado.tip.length) + '</span></button>';
+
+  barra.querySelectorAll('button').forEach(b =>
+    b.addEventListener('click', () => abrirPaginaTipos(b.dataset.pagina)));
+
+  if (!nav) return;
+  if (pagina === TODAS) { nav.hidden = true; return; }
+  const pos = grupos.findIndex(g => g.categoriaId === pagina);
+  const ant = grupos[pos - 1], prox = grupos[pos + 1];
+  nav.hidden = false;
+  $('#cat-posicao').textContent = 'Categoria ' + (pos + 1) + ' de ' + grupos.length;
+  const btnAnt = $('#cat-anterior'), btnProx = $('#cat-proxima');
+  btnAnt.disabled = !ant;
+  btnProx.disabled = !prox;
+  btnAnt.textContent = ant ? '‹ ' + ant.nome : '‹ Anterior';
+  btnProx.textContent = prox ? prox.nome + ' ›' : 'Próxima ›';
+  btnAnt.onclick = ant ? () => abrirPaginaTipos(ant.categoriaId) : null;
+  btnProx.onclick = prox ? () => abrirPaginaTipos(prox.categoriaId) : null;
 }
 
 // ── Modal de configuração do tipo ───────────────────────────────────────
@@ -799,6 +924,8 @@ function confirmarModal() {
       categoriaId: t.categoriaId, subcategoriaId: t.subcategoriaId,
       unidadeId: unidadeId, valor: valor, usos: usos
     });
+    // Mostra o tipo recém-adicionado na página da categoria dele
+    if (paginaTipos !== TODAS) paginaTipos = t.categoriaId || null;
   } else {
     const item = estado.tip[modalCtx.idx];
     item.unidadeId = unidadeId;
@@ -849,12 +976,16 @@ function configurarBusca(tipo, fonte, campoNome, aoAdicionar, filtroExtra) {
     if (!matches.length) {
       drop.innerHTML = '<div class="dropdown-empty">Nenhum item encontrado</div>';
     } else {
-      drop.innerHTML = matches.map(m => {
+      drop.innerHTML = matches.slice(0, LIMITE_BUSCA).map(m => {
         const extra = (tipo === 'tip')
           ? '<span class="chip-badge">' + escapeHtml(m.breadcrumb) + '</span>' : '';
         return '<div class="dropdown-item" data-id="' + escapeHtml(m.id) + '"><span>'
           + escapeHtml(m[campoNome]) + '</span>' + extra + '</div>';
-      }).join('');
+      }).join('')
+        + (matches.length > LIMITE_BUSCA
+            ? '<div class="dropdown-mais">Mostrando ' + LIMITE_BUSCA + ' de ' + matches.length
+              + ' resultados — continue digitando ou use os filtros para encontrar o tipo.</div>'
+            : '');
       drop.querySelectorAll('.dropdown-item').forEach(it => {
         it.addEventListener('mousedown', (e) => {
           e.preventDefault();
@@ -902,6 +1033,7 @@ if (form) {
     selCat.addEventListener('change', () => {
       filtros.categoriaId = selCat.value;
       filtros.subcategoriaId = '';   // troca de categoria zera a subcategoria
+      if (selCat.value && paginaTipos !== TODAS) paginaTipos = selCat.value;
       popularFiltroSubcategorias();
       renderTipos();                 // o filtro também vale para os já vinculados
       buscaTipos.abrir(buscaTipos.input ? buscaTipos.input.value : '');
