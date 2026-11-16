@@ -46,6 +46,26 @@
         .btn-ir.consultar:hover { background:#f1f5f9; }
         .responsaveis { font-size:.74rem; color:#6b7280; line-height:1.5; }
         .responsaveis strong { color:#374151; font-weight:500; }
+
+        /* Telas estreitas: cada submissão vira um cartão, com o rótulo de cada
+           coluna ao lado do valor, em vez de uma tabela mais larga que a tela */
+        @media (max-width: 900px) {
+            .filtros { flex-wrap:wrap; }
+            .filtro-campo { min-width:0; flex:1 1 200px; }
+            .tabela, .tabela tbody, .tabela tr, .tabela td { display:block; width:100%; }
+            .tabela { border:none; background:transparent; }
+            .tabela thead { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+            .tabela tr { background:#fff; border:1px solid #e2e5ea; border-radius:8px;
+                         margin-bottom:.75rem; padding:.4rem 0; }
+            .tabela tr:hover { background:#fff; }
+            .tabela td { border:none; padding:.35rem .9rem; display:flex; justify-content:space-between;
+                         align-items:flex-start; gap:1rem; text-align:right; }
+            .tabela td::before { content:attr(data-rotulo); font-weight:600; color:#4b5563;
+                                 font-size:.75rem; text-align:left; flex-shrink:0; }
+            .tabela td.acao { justify-content:flex-end; padding-top:.5rem; }
+            .tabela td.acao::before { content:none; }
+            .tabela tr:last-child td { border-bottom:none; }
+        }
     </style>
 </head>
 <body>
@@ -128,13 +148,13 @@
         </thead>
         <tbody>
             <tr th:each="s : ${submissoes}">
-                <td th:text="${#temporals.format(s.enviadaEm, 'dd/MM/yyyy HH:mm')}">00/00/0000</td>
-                <td th:text="${s.discenteNome}">Nome</td>
-                <td th:text="${s.discenteMatricula}">000000</td>
-                <td th:text="${s.horasNoEnvio} + 'h'">0h</td>
-                <td th:text="${s.totalAtividades}">0</td>
-                <td><span class="badge" th:classappend="${s.status}" th:text="${s.statusDescricao}">Etapa</span></td>
-                <td>
+                <td data-rotulo="Enviada em" th:text="${#temporals.format(s.enviadaEm, 'dd/MM/yyyy HH:mm')}">00/00/0000</td>
+                <td data-rotulo="Discente" th:text="${s.discenteNome}">Nome</td>
+                <td data-rotulo="Matrícula" th:text="${s.discenteMatricula}">000000</td>
+                <td data-rotulo="Horas" th:text="${s.horasNoEnvio} + 'h'">0h</td>
+                <td data-rotulo="Atividades" th:text="${s.totalAtividades}">0</td>
+                <td data-rotulo="Etapa"><span class="badge" th:classappend="${s.status}" th:text="${s.statusDescricao}">Etapa</span></td>
+                <td data-rotulo="Responsáveis">
                     <div class="responsaveis">
                         <div th:if="${s.preAnalisePorNome}">
                             Pré-análise: <strong th:text="${s.preAnalisePorNome}">Nome</strong></div>
@@ -147,7 +167,7 @@
                                        and s.analisadoPorNome == null}">—</span>
                     </div>
                 </td>
-                <td>
+                <td class="acao">
                     <!-- O destino depende da etapa: triagem ou análise -->
                     <a th:if="${s.emTriagem}"
                        th:href="@{/usuario/submissoes/{id}/triagem(id=${s.id})}"

@@ -39,6 +39,26 @@
         .btn-salvar-barema:hover { background: #16325c; }
         .aviso-sem-barema { background: #fef3c7; border: 1px solid #fcd34d; color: #92400e;
                             padding: 0.7rem 1rem; border-radius: 6px; margin-bottom: 1rem; font-size: 0.85rem; }
+
+        /* Telas estreitas: cada linha vira um cartão, com o rótulo de cada
+           coluna ao lado do valor, em vez de uma tabela mais larga que a tela */
+        @media (max-width: 900px) {
+            .tabela, .tabela tbody, .tabela tr, .tabela td { display: block; width: 100%; }
+            .tabela { border: none; background: transparent; }
+            .tabela thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+            .tabela tr { background: #fff; border: 1px solid #e2e5ea; border-radius: 8px; margin-bottom: 0.75rem; padding: 0.4rem 0; }
+            .tabela tr:hover { background: #fff; }
+            .tabela td { border: none; padding: 0.35rem 0.9rem; display: flex; justify-content: space-between;
+                         align-items: center; gap: 1rem; text-align: right; overflow-wrap: anywhere; }
+            .tabela td::before { content: attr(data-rotulo); font-weight: 600; color: #4b5563; font-size: 0.75rem;
+                                 text-align: left; flex-shrink: 0; }
+            .tabela td.sem-rotulo { justify-content: flex-end; }
+            .tabela td.sem-rotulo::before { content: none; }
+            .tabela tr:last-child td { border-bottom: none; }
+            .form-barema { flex-wrap: wrap; justify-content: flex-end; }
+            .form-barema select { max-width: 100%; min-width: 0; }
+            .status-discente { justify-content: flex-end; }
+        }
     </style>
 </head>
 <body>
@@ -100,15 +120,15 @@
         </thead>
         <tbody>
             <tr th:each="d : ${discentes}">
-                <td th:text="${d.matricula}">000000</td>
-                <td th:text="${d.nome}">Nome</td>
-                <td>
+                <td data-rotulo="Matrícula" th:text="${d.matricula}">000000</td>
+                <td data-rotulo="Nome" th:text="${d.nome}">Nome</td>
+                <td data-rotulo="E-mail">
                     <span th:if="${d.email}" th:text="${d.email}">email</span>
                     <span th:unless="${d.email}" class="text-muted">—</span>
                 </td>
 
                 <!-- Coordenador altera livremente; demais perfis apenas visualizam -->
-                <td>
+                <td data-rotulo="PPC / Barema">
                     <div sec:authorize="hasRole('COORDENADOR')">
                         <form class="form-barema"
                               th:action="@{/usuario/discentes/{id}/barema(id=${d.id})}"
@@ -134,7 +154,7 @@
                     </div>
                 </td>
 
-                <td>
+                <td data-rotulo="Status">
                     <div class="status-discente">
                         <span th:if="${d.cadastroCompleto}" class="badge-status completo">Cadastro completo</span>
                         <span th:unless="${d.cadastroCompleto}" class="badge-status pendente">Pré-cadastrado</span>

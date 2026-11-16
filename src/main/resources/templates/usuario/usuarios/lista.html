@@ -81,6 +81,25 @@
                       border-radius:6px; padding:.55rem .75rem; font-size:.78rem; margin-bottom:.9rem; }
         .modal-acoes { padding:.8rem 1.15rem; border-top:1px solid #e5e7eb; display:flex;
                        justify-content:flex-end; gap:.5rem; }
+
+        /* Telas estreitas: cada linha vira um cartão, com o rótulo de cada
+           coluna ao lado do valor, em vez de uma tabela mais larga que a tela */
+        @media (max-width: 900px) {
+            .tabela, .tabela tbody, .tabela tr, .tabela td { display: block; width: 100%; }
+            .tabela { border: none; background: transparent; }
+            .tabela thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+            .tabela tr { background: #fff; border: 1px solid #e2e5ea; border-radius: 8px; margin-bottom: 0.75rem; padding: 0.4rem 0; }
+            .tabela tr:hover { background: #fff; }
+            .tabela td { border: none; padding: 0.35rem 0.9rem; display: flex; justify-content: space-between;
+                         align-items: center; gap: 1rem; text-align: right; overflow-wrap: anywhere; }
+            .tabela td::before { content: attr(data-rotulo); font-weight: 600; color: #4b5563; font-size: 0.75rem;
+                                 text-align: left; flex-shrink: 0; }
+            .tabela td.sem-rotulo { justify-content: flex-end; }
+            .tabela td.sem-rotulo::before { content: none; }
+            .tabela tr:last-child td { border-bottom: none; }
+            .acoes-usuario { justify-content: flex-end; }
+            .tabela th, .tabela td { width: auto !important; }
+        }
     </style>
 </head>
 <body>
@@ -160,22 +179,22 @@
         </thead>
         <tbody>
             <tr th:each="u : ${usuarios}">
-                <td>
+                <td data-rotulo="Nome">
                     <span th:text="${u.nome}">Nome</span>
                     <span class="marca-voce" th:if="${u.id == usuarioAtualId}">você</span>
                     <span class="marca-bloqueio"
                           th:if="${#sets.contains(bloqueados, #strings.toLowerCase(u.email))}"
                           title="Bloqueado temporariamente após tentativas de login sem sucesso">Acesso bloqueado</span>
                 </td>
-                <td th:text="${u.email}">email</td>
-                <td th:text="${u.siape}">000000</td>
-                <td>
+                <td data-rotulo="E-mail" th:text="${u.email}">email</td>
+                <td data-rotulo="SIAPE" th:text="${u.siape}">000000</td>
+                <td data-rotulo="Telefone">
                     <span th:if="${u.telefone}" th:text="${u.telefone}">(00) 00000-0000</span>
                     <span th:unless="${u.telefone}" class="text-muted">—</span>
                 </td>
-                <td><span class="perfil" th:classappend="${u.perfil.name()}"
+                <td data-rotulo="Perfil"><span class="perfil" th:classappend="${u.perfil.name()}"
                           th:text="${u.perfilDescricao}">Perfil</span></td>
-                <td><div class="acoes-usuario">
+                <td class="sem-rotulo"><div class="acoes-usuario">
                     <!-- Coordenador não altera Super Admin; a regra é conferida
                          de novo no serviço, aqui é só para não oferecer o que
                          vai ser recusado -->
