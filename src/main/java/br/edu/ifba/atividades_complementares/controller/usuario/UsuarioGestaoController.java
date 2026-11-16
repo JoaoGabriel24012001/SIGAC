@@ -16,8 +16,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import br.edu.ifba.atividades_complementares.dto.request.UsuarioEdicaoRequest;
+import br.edu.ifba.atividades_complementares.dto.response.UsuarioResponse;
 import br.edu.ifba.atividades_complementares.model.enums.PerfilUsuario;
+import br.edu.ifba.atividades_complementares.model.enums.TipoConta;
 import br.edu.ifba.atividades_complementares.security.UsuarioDetails;
+import br.edu.ifba.atividades_complementares.service.BloqueioLoginService;
 import br.edu.ifba.atividades_complementares.service.UsuarioService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +38,7 @@ import lombok.RequiredArgsConstructor;
 public class UsuarioGestaoController {
 
     private final UsuarioService usuarioService;
+    private final BloqueioLoginService bloqueioLoginService;
 
     @GetMapping
     public String listar(@AuthenticationPrincipal UsuarioDetails details,
@@ -56,6 +60,7 @@ public class UsuarioGestaoController {
         model.addAttribute("perfilSelecionado", filtro != null ? filtro.name() : "");
         model.addAttribute("perfis", PerfilUsuario.values());
         model.addAttribute("usuarioAtualId", details.getUsuario().getId());
+        model.addAttribute("bloqueados", bloqueioLoginService.identificadoresBloqueados(TipoConta.USUARIO));
         return "usuario/usuarios/lista";
     }
 
@@ -76,6 +81,27 @@ public class UsuarioGestaoController {
         try {
             usuarioService.atualizar(id, request, details.getUsuario());
             ra.addFlashAttribute("sucesso", "Cadastro atualizado.");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("erro", ex.getMessage());
+        }
+        return redirecionar(q);
+    }
+
+    /**
+     * Libera o acesso de um usuário bloqueado por tentativas de login sem
+     * sucesso (RF03), antes de o bloqueio vencer sozinho.
+     */
+    @PostMapping("/{id}/liberar-acesso")
+    public String liberarAcesso(@PathVariable UUID id,
+                                @RequestParam(value = "q", required = false) String q,
+                                RedirectAttributes ra) {
+        try {
+            UsuarioResponse usuario = usuarioService.buscarPorId(id);
+            if (bloqueioLoginService.liberar(TipoConta.USUARIO, usuario.email())) {
+                ra.addFlashAttribute("sucesso", "Acesso de " + usuario.nome() + " liberado.");
+            } else {
+                ra.addFlashAttribute("sucesso", "O acesso de " + usuario.nome() + " não estava bloqueado.");
+            }
         } catch (Exception ex) {
             ra.addFlashAttribute("erro", ex.getMessage());
         }

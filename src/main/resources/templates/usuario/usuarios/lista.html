@@ -44,6 +44,12 @@
         .btn-editar:hover { background:#f1f5f9; }
         .btn-editar:disabled { color:#9ca3af; cursor:not-allowed; background:#f9fafb; }
         .text-muted { color:#9ca3af; }
+        .marca-bloqueio { display:inline-block; font-size:.7rem; font-weight:600; color:#991b1b;
+                          background:#fee2e2; border-radius:10px; padding:.05rem .5rem; margin-left:.4rem; }
+        .acoes-usuario { display:flex; gap:.35rem; flex-wrap:wrap; }
+        .btn-liberar { background:#fff; border:1px solid #fca5a5; color:#991b1b; border-radius:5px;
+                       padding:.32rem .75rem; font-size:.78rem; cursor:pointer; white-space:nowrap; }
+        .btn-liberar:hover { background:#fef2f2; }
         .contador { font-size:.82rem; color:#6b7280; margin-bottom:.75rem; }
 
         .vazio { text-align:center; padding:3rem 1rem; color:#6b7280; background:#fff;
@@ -149,7 +155,7 @@
                 <th style="width:110px;">SIAPE</th>
                 <th style="width:140px;">Telefone</th>
                 <th style="width:130px;">Perfil</th>
-                <th style="width:90px;"></th>
+                <th style="width:170px;"></th>
             </tr>
         </thead>
         <tbody>
@@ -157,6 +163,9 @@
                 <td>
                     <span th:text="${u.nome}">Nome</span>
                     <span class="marca-voce" th:if="${u.id == usuarioAtualId}">você</span>
+                    <span class="marca-bloqueio"
+                          th:if="${#sets.contains(bloqueados, #strings.toLowerCase(u.email))}"
+                          title="Bloqueado temporariamente após tentativas de login sem sucesso">Acesso bloqueado</span>
                 </td>
                 <td th:text="${u.email}">email</td>
                 <td th:text="${u.siape}">000000</td>
@@ -166,7 +175,7 @@
                 </td>
                 <td><span class="perfil" th:classappend="${u.perfil.name()}"
                           th:text="${u.perfilDescricao}">Perfil</span></td>
-                <td>
+                <td><div class="acoes-usuario">
                     <!-- Coordenador não altera Super Admin; a regra é conferida
                          de novo no serviço, aqui é só para não oferecer o que
                          vai ser recusado -->
@@ -195,7 +204,14 @@
                             th:data-telefone="${u.telefone}"
                             th:data-perfil="${u.perfil.name()}"
                             th:data-proprio="${u.id == usuarioAtualId}">Editar</button>
-                </td>
+
+                    <form th:if="${#sets.contains(bloqueados, #strings.toLowerCase(u.email))}"
+                          th:action="@{/usuario/usuarios/{id}/liberar-acesso(id=${u.id})}" method="post">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <input type="hidden" name="q" th:value="${termo}">
+                        <button type="submit" class="btn-liberar">Liberar acesso</button>
+                    </form>
+                </div></td>
             </tr>
         </tbody>
     </table>

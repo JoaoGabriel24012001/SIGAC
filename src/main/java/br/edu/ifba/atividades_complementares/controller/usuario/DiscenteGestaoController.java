@@ -13,7 +13,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import br.edu.ifba.atividades_complementares.dto.response.DiscenteResponse;
+import br.edu.ifba.atividades_complementares.model.enums.TipoConta;
 import br.edu.ifba.atividades_complementares.service.BaremaService;
+import br.edu.ifba.atividades_complementares.service.BloqueioLoginService;
 import br.edu.ifba.atividades_complementares.service.DiscenteService;
 import lombok.RequiredArgsConstructor;
 
@@ -30,6 +33,7 @@ public class DiscenteGestaoController {
 
     private final DiscenteService discenteService;
     private final BaremaService baremaService;
+    private final BloqueioLoginService bloqueioLoginService;
 
     @GetMapping
     public String listar(
@@ -38,6 +42,7 @@ public class DiscenteGestaoController {
     ) {
         model.addAttribute("discentes", discenteService.listar(q));
         model.addAttribute("baremas", baremaService.listarTodos());
+        model.addAttribute("bloqueados", bloqueioLoginService.identificadoresBloqueados(TipoConta.DISCENTE));
         model.addAttribute("termo", q);
         return "usuario/discentes/lista";
     }
@@ -60,6 +65,35 @@ public class DiscenteGestaoController {
             ra.addFlashAttribute("sucesso", baremaId == null
                     ? "Barema removido de " + nome + "."
                     : "Barema atualizado para " + nome + ".");
+        } catch (Exception ex) {
+            ra.addFlashAttribute("erro", ex.getMessage());
+        }
+        return "redirect:" + UriComponentsBuilder
+                .fromPath("/usuario/discentes")
+                .queryParamIfPresent("q", java.util.Optional.ofNullable(
+                        (q == null || q.isBlank()) ? null : q))
+                .build()
+                .toUriString();
+    }
+
+    /**
+     * Libera o acesso de um discente bloqueado por tentativas de login sem
+     * sucesso (RF03), antes de o bloqueio vencer sozinho.
+     */
+    @PostMapping("/{id}/liberar-acesso")
+    @PreAuthorize("hasRole('COORDENADOR')")
+    public String liberarAcesso(
+            @PathVariable UUID id,
+            @RequestParam(value = "q", required = false) String q,
+            RedirectAttributes ra
+    ) {
+        try {
+            DiscenteResponse discente = discenteService.buscarPorId(id);
+            if (bloqueioLoginService.liberar(TipoConta.DISCENTE, discente.email())) {
+                ra.addFlashAttribute("sucesso", "Acesso de " + discente.nome() + " liberado.");
+            } else {
+                ra.addFlashAttribute("sucesso", "O acesso de " + discente.nome() + " não estava bloqueado.");
+            }
         } catch (Exception ex) {
             ra.addFlashAttribute("erro", ex.getMessage());
         }
