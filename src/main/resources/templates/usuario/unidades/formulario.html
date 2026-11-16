@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${modo == 'novo'} ? 'Nova Unidade' : 'Editar Unidade'">Unidade</title>
+    <title th:text="${modo == 'novo'} ? 'Nova Unidade — SIGAC' : 'Editar Unidade — SIGAC'">Unidade — SIGAC</title>
     <link rel="stylesheet" th:href="@{/css/main.css}">
 </head>
 <body>
 
 <header>
     <nav class="navbar">
-        <span class="navbar-marca">IFBA — Unidades</span>
+        <span class="navbar-marca">SIGAC — Unidades</span>
         <div class="navbar-usuario">
             <a th:href="@{/usuario/unidades}" class="btn btn-secundario btn-sm">Cancelar</a>
         </div>

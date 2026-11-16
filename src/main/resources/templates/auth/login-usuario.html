@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login — Usuario</title>
+    <title>Acesso institucional — SIGAC</title>
     <link rel="stylesheet" th:href="@{/css/main.css}">
 </head>
 <body class="page-auth">
@@ -12,8 +12,10 @@
     <div class="auth-card">
 
         <div class="auth-header">
-            <h1>IFBA</h1>
-            <p>Acesso Institucional</p>
+            <h1>SIGAC</h1>
+            <p class="auth-nome">Sistema Integrado de Gestão de Atividades Complementares</p>
+            <p class="auth-contexto">IFBA · Campus Vitória da Conquista</p>
+            <span class="auth-perfil">Acesso institucional</span>
         </div>
 
         <div th:if="${param.erro}" class="alerta alerta-erro">

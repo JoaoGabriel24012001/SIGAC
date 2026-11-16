@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${modo == 'novo'} ? 'Novo Tipo de Atividade' : 'Editar Tipo de Atividade'">Tipo</title>
+    <title th:text="${modo == 'novo'} ? 'Novo Tipo de Atividade — SIGAC' : 'Editar Tipo de Atividade — SIGAC'">Tipo — SIGAC</title>
     <link rel="stylesheet" th:href="@{/css/main.css}">
     <style>
         .opcao-vinculo { display: flex; gap: 1rem; margin-bottom: 1rem; }
@@ -15,7 +15,7 @@
 
 <header>
     <nav class="navbar">
-        <span class="navbar-marca">IFBA — Tipos de Atividade</span>
+        <span class="navbar-marca">SIGAC — Tipos de Atividade</span>
         <div class="navbar-usuario">
             <a th:href="@{/usuario/tipos-atividade}" class="btn btn-secundario btn-sm">Cancelar</a>
         </div>

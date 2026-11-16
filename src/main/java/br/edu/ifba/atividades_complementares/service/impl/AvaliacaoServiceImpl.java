@@ -362,7 +362,7 @@ public class AvaliacaoServiceImpl implements AvaliacaoService {
             notificacaoService.notificarAtividadeDevolvida(
                     discenteId,
                     devolvidas + " atividade(s)",
-                    "Acesse a plataforma para ver a observação de cada uma, corrigir e reenviar."
+                    "Acesse o SIGAC para ver a observação de cada uma, corrigir e reenviar."
                     + complemento);
             return;
         }
@@ -408,7 +408,7 @@ public class AvaliacaoServiceImpl implements AvaliacaoService {
                 "Resultado: " + aprovadas + " atividade(s) aprovada(s)"
                 + (rejeitadas > 0 ? " e " + rejeitadas + " rejeitada(s)" : "")
                 + ", totalizando " + apuracao.horas() + " horas aproveitadas. "
-                + "O parecer já está disponível na plataforma.");
+                + "O parecer já está disponível no SIGAC.");
     }
 
 /**

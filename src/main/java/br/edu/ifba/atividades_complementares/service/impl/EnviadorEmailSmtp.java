@@ -40,7 +40,7 @@ public class EnviadorEmailSmtp implements EnviadorEmail {
     @Value("${app.email.remetente:}")
     private String remetente;
 
-    @Value("${app.email.nome-remetente:IFBA - Atividades Complementares}")
+    @Value("${app.email.nome-remetente:SIGAC - IFBA}")
     private String nomeRemetente;
 
     /**

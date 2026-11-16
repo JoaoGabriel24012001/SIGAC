@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Verificar Parecer — IFBA</title>
+    <title>Verificar Parecer — SIGAC</title>
     <style>
         /* Página pública: não depende da folha de estilo do sistema, para
            abrir corretamente mesmo para quem nunca acessou a plataforma. */
@@ -65,7 +65,7 @@
 
 <div class="topo">
     <div class="orgao">INSTITUTO FEDERAL DE EDUCAÇÃO, CIÊNCIA E TECNOLOGIA DA BAHIA</div>
-    <div class="unidade">Campus Vitória da Conquista · Atividades Complementares</div>
+    <div class="unidade">Campus Vitória da Conquista · SIGAC — Sistema Integrado de Gestão de Atividades Complementares</div>
 </div>
 
 <div class="container">
@@ -75,7 +75,7 @@
         <div class="resultado valido" th:if="${parecer}">
             <div class="selo">Documento autêntico</div>
             <div class="explica">
-                Este parecer foi emitido pela plataforma e confere com os registros
+                Este parecer foi emitido pelo SIGAC e confere com os registros
                 da instituição.
             </div>
 
@@ -172,7 +172,7 @@
 
     <div class="cartao" th:unless="${verificado and parecer != null}">
         <p class="nota">
-            <strong>Como funciona.</strong> Todo parecer emitido pela plataforma recebe
+            <strong>Como funciona.</strong> Todo parecer emitido pelo SIGAC recebe
             um código único, gravado junto com uma cópia do documento no momento da
             emissão. A conferência compara o que você informou com essa cópia, de modo
             que o resultado reflete exatamente o que foi emitido — mesmo que os

@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${triagem.preAnalise} ? 'Pré-análise — IFBA' : 'Conferência — IFBA'">Triagem</title>
+    <title th:text="${triagem.preAnalise} ? 'Pré-análise — SIGAC' : 'Conferência — SIGAC'">Triagem — SIGAC</title>
     <link rel="stylesheet" th:href="@{/css/main.css}">
     <style>
         .cabecalho { background:#1a3a6b; color:#fff; padding:16px 20px; border-radius:8px 8px 0 0; }
@@ -134,7 +134,7 @@
 <header>
     <nav class="navbar">
         <span class="navbar-marca"
-              th:text="${triagem.preAnalise} ? 'IFBA — Pré-análise' : 'IFBA — Conferência'">IFBA</span>
+              th:text="${triagem.preAnalise} ? 'SIGAC — Pré-análise' : 'SIGAC — Conferência'">SIGAC</span>
         <div class="navbar-usuario">
             <a th:href="@{/usuario/submissoes}" class="btn btn-secundario btn-sm">Voltar às submissões</a>
             <form th:action="@{/usuario/logout}" method="post" style="display:inline">
@@ -394,6 +394,7 @@
 </div>
 
 <footer>
+    <p><strong>SIGAC</strong> &mdash; Sistema Integrado de Gestão de Atividades Complementares</p>
     <p>IFBA Campus Vitória da Conquista &mdash; Bacharelado em Sistemas de Informação</p>
 </footer>
 

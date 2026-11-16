@@ -346,7 +346,7 @@ public class ExportadorPlanilha {
 
         /** Quem gerou, quando e com quais filtros. */
         void contexto(List<String> filtros, String autor) {
-            informacao("IFBA Campus Vitória da Conquista — Bacharelado em Sistemas de Informação");
+            informacao("SIGAC · IFBA Campus Vitória da Conquista — Bacharelado em Sistemas de Informação");
             informacao("Gerado em " + LocalDateTime.now().format(DATA_HORA)
                     + (autor == null || autor.isBlank() ? "" : " por " + autor));
             informacao(filtros.isEmpty()

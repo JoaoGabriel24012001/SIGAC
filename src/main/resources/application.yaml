@@ -12,7 +12,8 @@
 
 spring:
   application:
-    name: atividades_complementares
+    # SIGAC — Sistema Integrado de Gestão de Atividades Complementares
+    name: sigac
 
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/atividades_complementares}
@@ -63,7 +64,7 @@ app:
   email:
     habilitado: ${APP_EMAIL_HABILITADO:false}
     remetente: ${MAIL_USERNAME:}
-    nome-remetente: IFBA - Atividades Complementares
+    nome-remetente: SIGAC - IFBA
     processar-fila: true
     intervalo-ms: 30000
     atraso-inicial-ms: 15000

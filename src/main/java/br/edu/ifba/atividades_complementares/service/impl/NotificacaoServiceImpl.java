@@ -68,7 +68,7 @@ public class NotificacaoServiceImpl implements NotificacaoService {
                         "O discente <strong>" + escapar(discente.getNome()) + "</strong> (matrícula "
                                 + escapar(discente.getMatricula()) + ") enviou o conjunto de "
                                 + "atividades complementares para análise.",
-                        "Acesse a plataforma para conferir as atividades e os comprovantes."
+                        "Acesse o SIGAC para conferir as atividades e os comprovantes."
                 ),
                 "Ver submissões", urlBase + "/usuario/submissoes",
                 "Você recebeu esta mensagem por ser responsável pela coordenação do curso.");
@@ -90,7 +90,7 @@ public class NotificacaoServiceImpl implements NotificacaoService {
                 "Olá, " + escapar(primeiroNome(discente.getNome())) + ",",
                 List.of(
                         "A coordenação concluiu a análise das suas atividades complementares.",
-                        resumo == null ? "Acesse a plataforma para ver o resultado."
+                        resumo == null ? "Acesse o SIGAC para ver o resultado."
                                 : escapar(resumo)
                 ),
                 "Ver minhas atividades", urlBase + "/discente/atividades",
@@ -113,7 +113,7 @@ public class NotificacaoServiceImpl implements NotificacaoService {
                         "A atividade <strong>" + escapar(atividade) + "</strong> foi devolvida "
                                 + "para correção pela coordenação.",
                         "Motivo informado: " + escapar(motivo),
-                        "Ajuste o registro na plataforma e reenvie para nova análise."
+                        "Ajuste o registro no SIGAC e reenvie para nova análise."
                 ),
                 "Corrigir atividade", urlBase + "/discente/atividades",
                 null);
