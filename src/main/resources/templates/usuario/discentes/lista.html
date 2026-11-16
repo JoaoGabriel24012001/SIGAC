@@ -117,10 +117,12 @@
                             <input type="hidden" name="q" th:value="${termo}">
                             <select name="baremaId" th:classappend="${d.baremaId == null} ? 'sem-barema'">
                                 <option value="">— sem barema —</option>
+                                <!-- Barema inativo só aparece para quem já o tem (RF13) -->
                                 <option th:each="b : ${baremas}"
                                         th:value="${b.id}"
-                                        th:text="${b.nome}"
-                                        th:selected="${d.baremaId != null and d.baremaId.toString() == b.id.toString()}">
+                                        th:text="${b.ativo} ? ${b.nome} : ${b.nome} + ' (inativo)'"
+                                        th:selected="${d.baremaId != null and d.baremaId.toString() == b.id.toString()}"
+                                        th:disabled="${!b.ativo and (d.baremaId == null or d.baremaId.toString() != b.id.toString())}">
                                 </option>
                             </select>
                             <button type="submit" class="btn-salvar-barema">Salvar</button>

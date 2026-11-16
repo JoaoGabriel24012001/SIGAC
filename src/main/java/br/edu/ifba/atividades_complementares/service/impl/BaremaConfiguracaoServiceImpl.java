@@ -1,11 +1,14 @@
 package br.edu.ifba.atividades_complementares.service.impl;
 
 import br.edu.ifba.atividades_complementares.dto.request.*;
+import br.edu.ifba.atividades_complementares.dto.response.BaremaSnapshot;
+import br.edu.ifba.atividades_complementares.dto.response.UsoBarema;
 import br.edu.ifba.atividades_complementares.exception.NegocioException;
 import br.edu.ifba.atividades_complementares.exception.RecursoNaoEncontradoException;
 import br.edu.ifba.atividades_complementares.model.*;
 import br.edu.ifba.atividades_complementares.repository.*;
 import br.edu.ifba.atividades_complementares.service.BaremaConfiguracaoService;
+import br.edu.ifba.atividades_complementares.service.BaremaVersaoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,6 +25,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class BaremaConfiguracaoServiceImpl implements BaremaConfiguracaoService {
 
+    static final String DESCRICAO_CONFIGURACAO = "Categorias e tipos de atividade alterados";
+
     private final BaremaRepository baremaRepository;
     private final CategoriaRepository categoriaRepository;
     private final SubcategoriaRepository subcategoriaRepository;
@@ -30,6 +35,7 @@ public class BaremaConfiguracaoServiceImpl implements BaremaConfiguracaoService 
     private final BaremaCategoriaRepository baremaCategoriaRepository;
     private final BaremaSubcategoriaRepository baremaSubcategoriaRepository;
     private final BaremaTipoAtividadeRepository baremaTipoAtividadeRepository;
+    private final BaremaVersaoService versaoService;
 
     // ────────────────────────────────────────────────────────────────────────
     // Configuração completa (salvamento único da tela de configurar barema)
@@ -43,9 +49,16 @@ public class BaremaConfiguracaoServiceImpl implements BaremaConfiguracaoService 
      */
     @Override
     @Transactional
-    public void salvarConfiguracao(UUID baremaId, SalvarConfiguracaoRequest request) {
+    public void salvarConfiguracao(UUID baremaId, SalvarConfiguracaoRequest request, UUID usuarioId) {
         Barema barema = baremaRepository.findById(baremaId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Barema", baremaId.toString()));
+
+        // Barema em uso: a alteração vale para todos os discentes dele (RF12)
+        UsoBarema uso = versaoService.uso(baremaId);
+        if (uso.isEmUso() && !request.isConfirmarAlteracao()) {
+            throw new NegocioException(BaremaServiceImpl.mensagemConfirmacao(uso));
+        }
+        BaremaSnapshot antes = versaoService.capturar(barema);
 
         // Categorias selecionadas, para validar a coerência dos tipos
         Set<UUID> categoriasSelecionadas = new HashSet<>();
@@ -164,6 +177,8 @@ public class BaremaConfiguracaoServiceImpl implements BaremaConfiguracaoService 
             // horasMaximas permanece nula (derivada)
             baremaSubcategoriaRepository.save(vinculo);
         }
+
+        versaoService.registrar(barema, antes, DESCRICAO_CONFIGURACAO, usuarioId);
     }
 
     @Override
@@ -224,9 +239,10 @@ public class BaremaConfiguracaoServiceImpl implements BaremaConfiguracaoService 
     // ────────────────────────────────────────────────────────────────────────
     @Override
     @Transactional
-    public void salvarVinculosCategorias(UUID baremaId, SalvarVinculosCategoriasRequest request) {
+    public void salvarVinculosCategorias(UUID baremaId, SalvarVinculosCategoriasRequest request, UUID usuarioId) {
         Barema barema = baremaRepository.findById(baremaId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Barema", baremaId.toString()));
+        BaremaSnapshot antes = versaoService.capturar(barema);
 
         // Vínculos criados por aqui entram no fim da ordem já existente.
         int[] proximaOrdem = { maiorOrdemCategoria(baremaId) };
@@ -268,6 +284,8 @@ public class BaremaConfiguracaoServiceImpl implements BaremaConfiguracaoService 
                 desvincularDescendentes(baremaId, v.getCategoriaId());
             }
         }
+
+        versaoService.registrar(barema, antes, "Vínculos de categorias alterados", usuarioId);
     }
 
     /**
@@ -298,9 +316,10 @@ public class BaremaConfiguracaoServiceImpl implements BaremaConfiguracaoService 
     // ────────────────────────────────────────────────────────────────────────
     @Override
     @Transactional
-    public void salvarVinculosSubcategorias(UUID baremaId, SalvarVinculosSubcategoriasRequest request) {
+    public void salvarVinculosSubcategorias(UUID baremaId, SalvarVinculosSubcategoriasRequest request, UUID usuarioId) {
         Barema barema = baremaRepository.findById(baremaId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Barema", baremaId.toString()));
+        BaremaSnapshot antes = versaoService.capturar(barema);
 
         // Conjunto de categorias já vinculadas ao barema (para validar hierarquia)
         var categoriasVinculadas = baremaCategoriaRepository.findByBaremaId(baremaId)
@@ -352,6 +371,8 @@ public class BaremaConfiguracaoServiceImpl implements BaremaConfiguracaoService 
                 }
             }
         }
+
+        versaoService.registrar(barema, antes, "Vínculos de subcategorias alterados", usuarioId);
     }
 
     // ────────────────────────────────────────────────────────────────────────
@@ -359,9 +380,10 @@ public class BaremaConfiguracaoServiceImpl implements BaremaConfiguracaoService 
     // ────────────────────────────────────────────────────────────────────────
     @Override
     @Transactional
-    public void salvarVinculosTipos(UUID baremaId, SalvarVinculosTiposRequest request) {
+    public void salvarVinculosTipos(UUID baremaId, SalvarVinculosTiposRequest request, UUID usuarioId) {
         Barema barema = baremaRepository.findById(baremaId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Barema", baremaId.toString()));
+        BaremaSnapshot antes = versaoService.capturar(barema);
 
         // Vínculos criados por aqui entram no fim da ordem já existente.
         int[] proximaOrdemTipo = { maiorOrdemTipo(baremaId) };
@@ -432,6 +454,8 @@ public class BaremaConfiguracaoServiceImpl implements BaremaConfiguracaoService 
                         baremaId, v.getTipoAtividadeId());
             }
         }
+
+        versaoService.registrar(barema, antes, "Vínculos de tipos de atividade alterados", usuarioId);
     }
 
     private void validarCamposTipo(VinculoTipoForm v) {

@@ -162,12 +162,15 @@ public class ImportacaoDiscentesServiceImpl implements ImportacaoDiscentesServic
         );
     }
 
-    /** Baremas que possuem código de importação, indexados pelo código normalizado. */
+    /**
+     * Baremas ativos que possuem código de importação, indexados pelo código
+     * normalizado. Barema inativo não recebe novos vínculos (RF13).
+     */
     private Map<String, UUID> montarMapaBaremas() {
         Map<String, UUID> mapa = new HashMap<>();
         for (Barema b : baremaRepository.findAll()) {
             String cod = b.getCodImportacao();
-            if (cod != null && !cod.isBlank()) {
+            if (b.isAtivo() && cod != null && !cod.isBlank()) {
                 mapa.put(normalizarCodigo(cod), b.getId());
             }
         }

@@ -95,7 +95,8 @@
         <div class="ajuda" th:if="${resultado.matrizesSemBarema > 0}">
             Para vincular automaticamente, cadastre o valor exato da Matriz no campo
             <strong>Código de importação</strong> do barema correspondente. Enquanto isso,
-            o barema pode ser definido individualmente na tela de discentes.
+            o barema pode ser definido individualmente na tela de discentes. Baremas inativos
+            não são atribuídos na importação.
         </div>
         <table>
             <thead>
@@ -111,7 +112,7 @@
                     <td>
                         <span th:if="${m.vinculado}" class="vinculado" th:text="${m.baremaNome}">PPC</span>
                         <span th:unless="${m.vinculado}" class="nao-vinculado">
-                            Nenhum barema com este código
+                            Nenhum barema ativo com este código
                         </span>
                     </td>
                     <td th:text="${m.quantidadeDiscentes}">0</td>

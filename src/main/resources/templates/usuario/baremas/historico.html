@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Histórico do Barema — IFBA</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+    <style>
+        .topo-pagina h2 { color:#1a3a6b; margin:0 0 .2rem; }
+        .topo-pagina p { color:#4b5563; font-size:.9rem; }
+        .resumo-uso { display:flex; flex-wrap:wrap; gap:.5rem 1.5rem; background:#fff; border:1px solid #e2e5ea;
+                      border-radius:8px; padding:.8rem 1rem; margin:1.1rem 0 1.4rem; font-size:.86rem; color:#374151; }
+        .resumo-uso strong { color:#1a3a6b; }
+        .vazio { text-align:center; padding:2.5rem 1rem; color:#4b5563; background:#fff;
+                 border:1px solid #e2e5ea; border-radius:8px; }
+        .vazio p + p { margin-top:.5rem; font-size:.88rem; }
+        .versao { background:#fff; border:1px solid #e2e5ea; border-radius:8px; padding:1rem 1.15rem;
+                  margin-bottom:.9rem; }
+        .versao.atual { border-color:#1a3a6b; box-shadow:0 0 0 1px #1a3a6b inset; }
+        .versao-topo { display:flex; flex-wrap:wrap; align-items:baseline; gap:.4rem .8rem; }
+        .versao-topo h3 { font-size:1rem; color:#1a3a6b; margin:0; }
+        .selo-atual { background:#1a3a6b; color:#fff; border-radius:10px; padding:.05rem .55rem;
+                      font-size:.72rem; font-weight:600; }
+        .versao-desc { font-size:.9rem; color:#1f2937; }
+        .versao-meta { font-size:.8rem; color:#4b5563; margin-top:.2rem; }
+        .alteracoes { margin:.65rem 0 0 1.1rem; font-size:.86rem; color:#1f2937; }
+        .alteracoes li + li { margin-top:.15rem; }
+        details { margin-top:.75rem; }
+        summary { cursor:pointer; font-size:.84rem; color:#1a3a6b; font-weight:500; }
+        .regras-gerais { display:flex; flex-wrap:wrap; gap:.3rem 1.25rem; font-size:.84rem; color:#374151;
+                         margin:.6rem 0; }
+        .tabela-regras { width:100%; border-collapse:collapse; font-size:.82rem; margin-top:.4rem; }
+        .tabela-regras th { background:#f9fafb; text-align:left; padding:.45rem .6rem; color:#374151;
+                            border-bottom:1px solid #e2e5ea; font-weight:600; }
+        .tabela-regras td { padding:.4rem .6rem; border-bottom:1px solid #f3f4f6; color:#1f2937; vertical-align:top; }
+        .tabela-regras tr.categoria td { background:#eef2f9; font-weight:600; color:#1a3a6b; }
+        .tabela-regras .num { text-align:right; white-space:nowrap; }
+        .sub { display:block; font-size:.75rem; color:#4b5563; }
+        .rolagem { overflow-x:auto; }
+    </style>
+</head>
+<body>
+
+<header>
+    <nav class="navbar">
+        <span class="navbar-marca">IFBA — Histórico do Barema</span>
+        <div class="navbar-usuario">
+            <a th:href="@{/usuario/baremas}" class="btn btn-secundario btn-sm">Voltar aos baremas</a>
+            <form th:action="@{/usuario/logout}" method="post" style="display:inline">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                <button type="submit" class="btn btn-secundario btn-sm">Sair</button>
+            </form>
+        </div>
+    </nav>
+</header>
+
+<main class="container">
+
+    <div class="topo-pagina">
+        <h2>Histórico de versões</h2>
+        <p>
+            <strong th:text="${barema.nome}">Barema</strong>
+            · Ano do PPC: <span th:text="${barema.anoPpc}">2024</span>
+            <span th:unless="${barema.ativo}">· inativo</span>
+        </p>
+    </div>
+
+    <div class="resumo-uso">
+        <span><strong th:text="${uso.discentesVinculados}">0</strong> discente(s) vinculado(s)</span>
+        <span><strong th:text="${uso.atividadesRegistradas}">0</strong> atividade(s) registrada(s)</span>
+        <span th:text="${uso.versionado} ? 'Há atividades validadas: as alterações são registradas'
+                                         : 'Ainda sem atividades validadas'">situação</span>
+        <a th:href="@{/usuario/baremas/{id}/configurar(id=${barema.id})}">Ver configuração atual</a>
+    </div>
+
+    <div th:if="${#lists.isEmpty(versoes)}" class="vazio">
+        <p>Nenhuma versão registrada para este barema.</p>
+        <p>
+            O histórico começa na primeira alteração feita depois que o barema passa a ter
+            atividades validadas. A partir daí, a aplicação guarda as regras que valiam antes
+            e a cada nova alteração.
+        </p>
+    </div>
+
+    <article th:each="v : ${versoes}" class="versao" th:classappend="${v.atual} ? 'atual'">
+        <div class="versao-topo">
+            <h3 th:text="'Versão ' + ${v.numero}">Versão 1</h3>
+            <span class="selo-atual" th:if="${v.atual}">em vigor</span>
+            <span class="versao-desc" th:text="${v.descricao}">Dados gerais alterados</span>
+        </div>
+        <p class="versao-meta">
+            Registrada em <span th:text="${#temporals.format(v.registradaEm, 'dd/MM/yyyy HH:mm')}">00/00/0000</span>
+            <span th:if="${v.registradaPor}" th:text="'por ' + ${v.registradaPor}">por Fulano</span>
+            <span th:unless="${v.registradaPor}">automaticamente</span>
+        </p>
+
+        <ul class="alteracoes" th:if="${!#lists.isEmpty(v.alteracoes)}">
+            <li th:each="a : ${v.alteracoes}" th:text="${a}">Horas exigidas: 200h → 220h</li>
+        </ul>
+
+        <details>
+            <summary>Ver as regras desta versão</summary>
+            <div class="regras-gerais">
+                <span>Nome: <strong th:text="${v.regras.nome}">Barema</strong></span>
+                <span>Ano do PPC: <strong th:text="${v.regras.anoPpc}">2024</strong></span>
+                <span>Horas exigidas: <strong th:text="${v.regras.horasTotaisExigidas} + 'h'">200h</strong></span>
+                <span>Mínimo de categorias: <strong th:text="${v.regras.minimoCategorias}">0</strong></span>
+            </div>
+            <div class="rolagem">
+                <table class="tabela-regras">
+                    <thead>
+                        <tr>
+                            <th>Categoria / tipo de atividade</th>
+                            <th>Unidade</th>
+                            <th class="num">Por registro</th>
+                            <th class="num">Utilizações</th>
+                            <th class="num">Máximo</th>
+                        </tr>
+                    </thead>
+                    <tbody th:each="c : ${v.regras.categorias}">
+                        <tr class="categoria">
+                            <td colspan="4" th:text="${c.nome}">Categoria</td>
+                            <td class="num" th:text="${c.horasMaximas != null} ? 'teto ' + ${c.horasMaximas} + 'h' : '—'">teto</td>
+                        </tr>
+                        <tr th:each="t : ${c.tipos}">
+                            <td>
+                                <span th:text="${t.descricao}">Tipo</span>
+                                <span class="sub" th:if="${t.subcategoria}" th:text="${t.subcategoria}">Subcategoria</span>
+                            </td>
+                            <td th:text="${t.unidade ?: '—'}">Unidade</td>
+                            <td class="num" th:text="${t.valorPorRegistro} + 'h'">0h</td>
+                            <td class="num" th:text="${t.maxUtilizacoes}">0</td>
+                            <td class="num" th:text="${t.maximoTotal} + 'h'">0h</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </details>
+    </article>
+
+</main>
+
+</body>
+</html>

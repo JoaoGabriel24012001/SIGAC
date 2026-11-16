@@ -1,5 +1,7 @@
 package br.edu.ifba.atividades_complementares.model;
 
+import java.time.LocalDateTime;
+
 import br.edu.ifba.atividades_complementares.model.base.BaseEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -40,4 +42,26 @@ public class Barema extends BaseEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "usuario_id")
     private Usuario usuario;
+
+    /**
+     * Barema inativo deixa de ser oferecido para novos vínculos (cadastro
+     * manual e importação), mas continua valendo para os discentes que já o
+     * utilizam (RF13).
+     */
+    @Column(nullable = false)
+    @Builder.Default
+    private boolean ativo = true;
+
+    @Column(name = "inativado_em")
+    private LocalDateTime inativadoEm;
+
+    public void inativar(LocalDateTime quando) {
+        this.ativo = false;
+        this.inativadoEm = quando;
+    }
+
+    public void reativar() {
+        this.ativo = true;
+        this.inativadoEm = null;
+    }
 }

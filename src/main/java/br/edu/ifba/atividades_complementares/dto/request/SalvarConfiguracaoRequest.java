@@ -18,4 +18,10 @@ public class SalvarConfiguracaoRequest {
 
     private List<CategoriaConfigForm> categorias = new ArrayList<>();
     private List<TipoConfigForm> tipos = new ArrayList<>();
+
+    /**
+     * Confirmação de que o coordenador está ciente de que o barema está em
+     * uso por discentes e de que a alteração vale para todos eles (RF12).
+     */
+    private boolean confirmarAlteracao;
 }

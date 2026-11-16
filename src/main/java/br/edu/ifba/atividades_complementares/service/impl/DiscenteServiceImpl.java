@@ -86,6 +86,13 @@ public class DiscenteServiceImpl implements DiscenteService {
             Barema barema = baremaRepository.findById(baremaId)
                     .orElseThrow(() -> new RecursoNaoEncontradoException(
                             "Barema", baremaId.toString()));
+            // Barema inativo não recebe novos vínculos (RF13); quem já o tem, mantém
+            boolean jaVinculado = discente.getBarema() != null
+                    && discente.getBarema().getId().equals(baremaId);
+            if (!barema.isAtivo() && !jaVinculado) {
+                throw new NegocioException("O barema \"" + barema.getNome()
+                        + "\" está inativo e não pode ser atribuído a novos discentes.");
+            }
             discente.setBarema(barema);
         }
 
