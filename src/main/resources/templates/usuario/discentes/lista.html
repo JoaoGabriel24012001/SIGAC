@@ -20,6 +20,11 @@
         .badge-status { padding: 0.2rem 0.6rem; border-radius: 12px; font-size: 0.75rem; font-weight: 500; white-space: nowrap; }
         .badge-status.completo { background: #dcfce7; color: #166534; }
         .badge-status.pendente { background: #fef3c7; color: #92400e; }
+        .badge-status.bloqueado { background: #fee2e2; color: #991b1b; font-weight: 600; }
+        .status-discente { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+        .btn-liberar { background: #fff; border: 1px solid #fca5a5; color: #991b1b; border-radius: 5px;
+                       padding: 0.25rem 0.6rem; font-size: 0.75rem; cursor: pointer; white-space: nowrap; }
+        .btn-liberar:hover { background: #fef2f2; }
         .text-muted { color: #9ca3af; }
         .contador { font-size: 0.82rem; color: #6b7280; margin-bottom: 0.75rem; }
 
@@ -34,6 +39,26 @@
         .btn-salvar-barema:hover { background: #16325c; }
         .aviso-sem-barema { background: #fef3c7; border: 1px solid #fcd34d; color: #92400e;
                             padding: 0.7rem 1rem; border-radius: 6px; margin-bottom: 1rem; font-size: 0.85rem; }
+
+        /* Telas estreitas: cada linha vira um cartão, com o rótulo de cada
+           coluna ao lado do valor, em vez de uma tabela mais larga que a tela */
+        @media (max-width: 900px) {
+            .tabela, .tabela tbody, .tabela tr, .tabela td { display: block; width: 100%; }
+            .tabela { border: none; background: transparent; }
+            .tabela thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+            .tabela tr { background: #fff; border: 1px solid #e2e5ea; border-radius: 8px; margin-bottom: 0.75rem; padding: 0.4rem 0; }
+            .tabela tr:hover { background: #fff; }
+            .tabela td { border: none; padding: 0.35rem 0.9rem; display: flex; justify-content: space-between;
+                         align-items: center; gap: 1rem; text-align: right; overflow-wrap: anywhere; }
+            .tabela td::before { content: attr(data-rotulo); font-weight: 600; color: #4b5563; font-size: 0.75rem;
+                                 text-align: left; flex-shrink: 0; }
+            .tabela td.sem-rotulo { justify-content: flex-end; }
+            .tabela td.sem-rotulo::before { content: none; }
+            .tabela tr:last-child td { border-bottom: none; }
+            .form-barema { flex-wrap: wrap; justify-content: flex-end; }
+            .form-barema select { max-width: 100%; min-width: 0; }
+            .status-discente { justify-content: flex-end; }
+        }
     </style>
 </head>
 <body>
@@ -95,15 +120,15 @@
         </thead>
         <tbody>
             <tr th:each="d : ${discentes}">
-                <td th:text="${d.matricula}">000000</td>
-                <td th:text="${d.nome}">Nome</td>
-                <td>
+                <td data-rotulo="Matrícula" th:text="${d.matricula}">000000</td>
+                <td data-rotulo="Nome" th:text="${d.nome}">Nome</td>
+                <td data-rotulo="E-mail">
                     <span th:if="${d.email}" th:text="${d.email}">email</span>
                     <span th:unless="${d.email}" class="text-muted">—</span>
                 </td>
 
                 <!-- Coordenador altera livremente; demais perfis apenas visualizam -->
-                <td>
+                <td data-rotulo="PPC / Barema">
                     <div sec:authorize="hasRole('COORDENADOR')">
                         <form class="form-barema"
                               th:action="@{/usuario/discentes/{id}/barema(id=${d.id})}"
@@ -112,10 +137,12 @@
                             <input type="hidden" name="q" th:value="${termo}">
                             <select name="baremaId" th:classappend="${d.baremaId == null} ? 'sem-barema'">
                                 <option value="">— sem barema —</option>
+                                <!-- Barema inativo só aparece para quem já o tem (RF13) -->
                                 <option th:each="b : ${baremas}"
                                         th:value="${b.id}"
-                                        th:text="${b.nome}"
-                                        th:selected="${d.baremaId != null and d.baremaId.toString() == b.id.toString()}">
+                                        th:text="${b.ativo} ? ${b.nome} : ${b.nome} + ' (inativo)'"
+                                        th:selected="${d.baremaId != null and d.baremaId.toString() == b.id.toString()}"
+                                        th:disabled="${!b.ativo and (d.baremaId == null or d.baremaId.toString() != b.id.toString())}">
                                 </option>
                             </select>
                             <button type="submit" class="btn-salvar-barema">Salvar</button>
@@ -127,9 +154,21 @@
                     </div>
                 </td>
 
-                <td>
-                    <span th:if="${d.cadastroCompleto}" class="badge-status completo">Cadastro completo</span>
-                    <span th:unless="${d.cadastroCompleto}" class="badge-status pendente">Pré-cadastrado</span>
+                <td data-rotulo="Status">
+                    <div class="status-discente">
+                        <span th:if="${d.cadastroCompleto}" class="badge-status completo">Cadastro completo</span>
+                        <span th:unless="${d.cadastroCompleto}" class="badge-status pendente">Pré-cadastrado</span>
+                        <th:block th:if="${d.email != null and #sets.contains(bloqueados, #strings.toLowerCase(d.email))}">
+                            <span class="badge-status bloqueado"
+                                  title="Bloqueado temporariamente após tentativas de login sem sucesso">Acesso bloqueado</span>
+                            <form sec:authorize="hasRole('COORDENADOR')"
+                                  th:action="@{/usuario/discentes/{id}/liberar-acesso(id=${d.id})}" method="post">
+                                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                                <input type="hidden" name="q" th:value="${termo}">
+                                <button type="submit" class="btn-liberar">Liberar</button>
+                            </form>
+                        </th:block>
+                    </div>
                 </td>
             </tr>
         </tbody>

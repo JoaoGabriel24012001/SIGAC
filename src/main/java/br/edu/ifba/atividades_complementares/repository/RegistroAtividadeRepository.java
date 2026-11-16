@@ -107,4 +107,10 @@ public interface RegistroAtividadeRepository extends JpaRepository<RegistroAtivi
                             @Param("status") StatusRegistro status);
 
     long countByDiscenteIdAndStatus(UUID discenteId, StatusRegistro status);
+
+    /** Atividades registradas sob o barema, em qualquer situação. */
+    long countByBaremaId(UUID baremaId);
+
+    /** Verdadeiro se há atividade do barema na situação informada. */
+    boolean existsByBaremaIdAndStatus(UUID baremaId, StatusRegistro status);
 }

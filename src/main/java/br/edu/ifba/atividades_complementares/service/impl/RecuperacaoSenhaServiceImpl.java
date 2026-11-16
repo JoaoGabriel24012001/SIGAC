@@ -17,9 +17,11 @@ import br.edu.ifba.atividades_complementares.exception.NegocioException;
 import br.edu.ifba.atividades_complementares.model.Discente;
 import br.edu.ifba.atividades_complementares.model.TokenRecuperacao;
 import br.edu.ifba.atividades_complementares.model.Usuario;
+import br.edu.ifba.atividades_complementares.model.enums.TipoConta;
 import br.edu.ifba.atividades_complementares.repository.DiscenteRepository;
 import br.edu.ifba.atividades_complementares.repository.TokenRecuperacaoRepository;
 import br.edu.ifba.atividades_complementares.repository.UsuarioRepository;
+import br.edu.ifba.atividades_complementares.service.BloqueioLoginService;
 import br.edu.ifba.atividades_complementares.service.EnviadorEmail;
 import br.edu.ifba.atividades_complementares.service.RecuperacaoSenhaService;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +45,7 @@ public class RecuperacaoSenhaServiceImpl implements RecuperacaoSenhaService {
     private final PasswordEncoder passwordEncoder;
     private final EnviadorEmail enviadorEmail;
     private final MontadorEmail montadorEmail;
+    private final BloqueioLoginService bloqueioLoginService;
 
     private static final SecureRandom ALEATORIO = new SecureRandom();
     private static final int TAMANHO_TOKEN_BYTES = 32;
@@ -111,14 +114,18 @@ public class RecuperacaoSenhaServiceImpl implements RecuperacaoSenhaService {
 
         String cifrada = passwordEncoder.encode(novaSenha);
 
+        // Quem redefine a senha provou ter acesso ao e-mail da conta: um
+        // bloqueio por tentativas malsucedidas deixa de fazer sentido (RF03).
         if (registro.getDiscente() != null) {
             Discente d = registro.getDiscente();
             d.setSenhaHash(cifrada);
             discenteRepository.save(d);
+            bloqueioLoginService.liberar(TipoConta.DISCENTE, d.getEmail());
         } else if (registro.getUsuario() != null) {
             Usuario u = registro.getUsuario();
             u.setSenhaHash(cifrada);
             usuarioRepository.save(u);
+            bloqueioLoginService.liberar(TipoConta.USUARIO, u.getEmail());
         } else {
             throw new NegocioException("Link inválido. Solicite uma nova redefinição de senha.");
         }

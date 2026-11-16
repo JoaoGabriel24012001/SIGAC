@@ -20,6 +20,15 @@
             Email ou senha inválidos. Tente novamente.
         </div>
 
+        <!-- Bloqueio temporário após tentativas sucessivas sem sucesso (RF03) -->
+        <div th:if="${param.bloqueado}" class="alerta alerta-erro" role="alert">
+            <strong>Acesso temporariamente bloqueado.</strong>
+            Foram feitas várias tentativas de acesso sem sucesso para este e-mail.
+            Aguarde cerca de <span th:text="${minutosBloqueio}">15</span> minutos e tente novamente,
+            ou <a th:href="@{/recuperar-senha}">redefina sua senha</a> para liberar o acesso.
+            Se precisar de ajuda, procure a coordenação do curso.
+        </div>
+
         <div th:if="${param.saiu}" class="alerta alerta-sucesso">
             Você saiu com sucesso.
         </div>

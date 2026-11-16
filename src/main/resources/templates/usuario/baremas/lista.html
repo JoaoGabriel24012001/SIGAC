@@ -13,7 +13,7 @@
         .tabela-baremas td { padding: 0.85rem 1rem; font-size: 0.9rem; color: #1f2937; border-bottom: 1px solid #f3f4f6; }
         .tabela-baremas tr:last-child td { border-bottom: none; }
         .tabela-baremas tr:hover { background: #f9fafb; }
-        .acoes { display: flex; gap: 0.4rem; }
+        .acoes { display: flex; gap: 0.4rem; flex-wrap: wrap; }
         .vazio { text-align: center; padding: 3rem 1rem; color: #6b7280; }
         .inline-form { display: inline; }
 
@@ -89,6 +89,38 @@
             border: none;
             border-top: 1px solid #e2e5ea;
         }
+
+        /* Filtros da consulta (RF14) */
+        .filtros { display: flex; gap: 0.7rem; align-items: flex-end; flex-wrap: wrap; margin-bottom: 1rem; }
+        .filtro-campo { display: flex; flex-direction: column; gap: 0.2rem; }
+        .filtro-campo.cresce { flex: 1; min-width: 200px; }
+        .filtro-campo label { font-size: 0.75rem; font-weight: 500; color: #4b5563; }
+        .filtro-campo input, .filtro-campo select { padding: 0.45rem 0.6rem; border: 1px solid #d1d5db;
+            border-radius: 5px; font-size: 0.86rem; background: #fff; }
+        .contador { font-size: 0.82rem; color: #4b5563; margin-bottom: 0.6rem; }
+
+        /* Situação e vínculos (RF12, RF13) */
+        .situacao { padding: 0.15rem 0.55rem; border-radius: 12px; font-size: 0.73rem; font-weight: 600; white-space: nowrap; }
+        .situacao.ativo { background: #dcfce7; color: #166534; }
+        .situacao.inativo { background: #f3f4f6; color: #4b5563; }
+        .detalhe { display: block; font-size: 0.75rem; color: #4b5563; margin-top: 0.15rem; }
+        .linha-inativa td { color: #4b5563; }
+        .btn-perigo { background: #fee2e2; color: #991b1b; }
+        .btn-neutro { background: #fff; color: #1a3a6b; border: 1px solid #cbd5e1; }
+        .oferta-inativar { margin-top: 0.6rem; }
+
+        @media (max-width: 900px) {
+            .tabela-baremas, .tabela-baremas tbody, .tabela-baremas tr, .tabela-baremas td { display: block; width: 100%; }
+            .tabela-baremas { border: none; background: transparent; }
+            .tabela-baremas thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+            .tabela-baremas tr { background: #fff; border: 1px solid #e2e5ea; border-radius: 8px; margin-bottom: 0.75rem; padding: 0.4rem 0; }
+            .tabela-baremas tr:hover { background: #fff; }
+            .tabela-baremas td { border: none; padding: 0.35rem 0.9rem; display: flex; justify-content: space-between; gap: 1rem; text-align: right; }
+            .tabela-baremas td::before { content: attr(data-rotulo); font-weight: 600; color: #4b5563; font-size: 0.75rem; text-align: left; }
+            .tabela-baremas td.acoes { justify-content: flex-start; }
+            .tabela-baremas td.acoes::before { content: none; }
+            .topo-pagina { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+        }
     </style>
 </head>
 <body>
@@ -109,7 +141,16 @@
 <main class="container">
 
     <div th:if="${sucesso}" class="alerta alerta-sucesso" th:text="${sucesso}"></div>
-    <div th:if="${erro}" class="alerta alerta-erro" th:text="${erro}"></div>
+    <div th:if="${erro}" class="alerta alerta-erro" role="alert">
+        <span th:text="${erro}">Erro</span>
+        <!-- Exclusão impedida por vínculos: oferece a inativação (RF13) -->
+        <form th:if="${baremaInativavelId != null}" class="oferta-inativar"
+              th:action="@{/usuario/baremas/{id}/inativar(id=${baremaInativavelId})}" method="post"
+              sec:authorize="hasRole('COORDENADOR')">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+            <button type="submit" class="btn btn-sm btn-perigo">Inativar este barema</button>
+        </form>
+    </div>
 
     <!-- ════════════════════════════════════════════════════════════
          CADASTROS GLOBAIS — cards com contadores
@@ -168,11 +209,46 @@
            sec:authorize="hasRole('COORDENADOR')">+ Novo barema</a>
     </div>
 
-    <div th:if="${#lists.isEmpty(baremas)}" class="vazio">
+    <!-- Filtros (RF14) -->
+    <form class="filtros" th:action="@{/usuario/baremas}" method="get" th:if="${existeBarema}">
+        <div class="filtro-campo cresce">
+            <label for="q">Identificação</label>
+            <input type="text" id="q" name="q" th:value="${filtro.termo}"
+                   placeholder="Nome ou código de importação">
+        </div>
+        <div class="filtro-campo">
+            <label for="ano">Versão do PPC</label>
+            <select id="ano" name="ano">
+                <option value="">Todas</option>
+                <option th:each="a : ${anosPpc}" th:value="${a}" th:text="${a}"
+                        th:selected="${filtro.anoPpc != null and filtro.anoPpc == a}">2024</option>
+            </select>
+        </div>
+        <div class="filtro-campo">
+            <label for="status">Situação</label>
+            <select id="status" name="status">
+                <option value="" th:selected="${filtro.status() == ''}">Todas</option>
+                <option value="ATIVO" th:selected="${filtro.status() == 'ATIVO'}">Ativos</option>
+                <option value="INATIVO" th:selected="${filtro.status() == 'INATIVO'}">Inativos</option>
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primario btn-sm">Filtrar</button>
+        <a th:href="@{/usuario/baremas}" class="btn btn-secundario btn-sm" th:unless="${filtro.vazio}">Limpar</a>
+    </form>
+
+    <div th:if="${!existeBarema}" class="vazio">
         <p>Nenhum barema cadastrado ainda.</p>
         <p sec:authorize="hasRole('COORDENADOR')" style="margin-top:0.5rem;">
             <a th:href="@{/usuario/baremas/novo}" class="btn btn-primario">Cadastrar o primeiro</a>
         </p>
+    </div>
+
+    <div th:if="${existeBarema and #lists.isEmpty(baremas)}" class="vazio">
+        <p>Nenhum barema corresponde aos filtros.</p>
+    </div>
+
+    <div class="contador" th:if="${!#lists.isEmpty(baremas)}">
+        <span th:text="${#lists.size(baremas)}">0</span> barema(s)
     </div>
 
     <table class="tabela-baremas" th:unless="${#lists.isEmpty(baremas)}">
@@ -181,29 +257,69 @@
                 <th>Ano PPC</th>
                 <th>Nome</th>
                 <th>Horas exigidas</th>
-                <th>Responsável</th>
+                <th>Discentes</th>
+                <th>Situação</th>
                 <th>Ações</th>
             </tr>
         </thead>
         <tbody>
-            <tr th:each="b : ${baremas}">
-                <td><strong th:text="${b.anoPpc}">2024</strong></td>
-                <td th:text="${b.nome}">PPC 2024</td>
-                <td th:text="${b.horasTotaisExigidas} + 'h'">200h</td>
-                <td th:text="${b.usuarioNome ?: '—'}">—</td>
+            <tr th:each="b : ${baremas}" th:classappend="${!b.ativo} ? 'linha-inativa'">
+                <td data-rotulo="Ano PPC"><strong th:text="${b.anoPpc}">2024</strong></td>
+                <td data-rotulo="Nome">
+                    <div>
+                        <span th:text="${b.nome}">PPC 2024</span>
+                        <span class="detalhe" th:if="${b.codImportacao}" th:text="'Código de importação: ' + ${b.codImportacao}">código</span>
+                        <span class="detalhe" th:text="'Responsável: ' + ${b.usuarioNome ?: '—'}">Responsável</span>
+                    </div>
+                </td>
+                <td data-rotulo="Horas exigidas" th:text="${b.horasTotaisExigidas} + 'h'">200h</td>
+                <td data-rotulo="Discentes" th:text="${b.discentesVinculados}">0</td>
+                <td data-rotulo="Situação">
+                    <div>
+                        <span class="situacao" th:classappend="${b.ativo} ? 'ativo' : 'inativo'"
+                              th:text="${b.ativo} ? 'Ativo' : 'Inativo'">Ativo</span>
+                        <span class="detalhe" th:if="${!b.ativo and b.inativadoEm != null}"
+                              th:text="'desde ' + ${#temporals.format(b.inativadoEm, 'dd/MM/yyyy')}">desde</span>
+                        <span class="detalhe" th:if="${b.versaoAtual != null}"
+                              th:text="'Versão ' + ${b.versaoAtual}">Versão 2</span>
+                    </div>
+                </td>
                 <td class="acoes">
                     <a th:href="@{/usuario/baremas/{id}/configurar(id=${b.id})}"
-                       class="btn btn-primario btn-sm">Configurar</a>
+                       class="btn btn-primario btn-sm"
+                       sec:authorize="hasRole('COORDENADOR')">Configurar</a>
+                    <a th:href="@{/usuario/baremas/{id}/configurar(id=${b.id})}"
+                       class="btn btn-primario btn-sm"
+                       sec:authorize="!hasRole('COORDENADOR')">Detalhar</a>
                     <a th:href="@{/usuario/baremas/{id}/editar(id=${b.id})}"
                        class="btn btn-secundario btn-sm"
                        sec:authorize="hasRole('COORDENADOR')">Editar</a>
+                    <a th:href="@{/usuario/baremas/{id}/historico(id=${b.id})}"
+                       class="btn btn-sm btn-neutro">Histórico</a>
+                    <form th:if="${b.ativo}"
+                          th:action="@{/usuario/baremas/{id}/inativar(id=${b.id})}"
+                          method="post" class="inline-form"
+                          sec:authorize="hasRole('COORDENADOR')"
+                          th:data-nome="${b.nome}"
+                          onsubmit="return confirm('Inativar o barema “' + this.dataset.nome + '”? Ele continua valendo para quem já o utiliza, mas não poderá ser atribuído a novos discentes.');">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <button type="submit" class="btn btn-sm btn-neutro">Inativar</button>
+                    </form>
+                    <form th:unless="${b.ativo}"
+                          th:action="@{/usuario/baremas/{id}/reativar(id=${b.id})}"
+                          method="post" class="inline-form"
+                          sec:authorize="hasRole('COORDENADOR')">
+                        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <button type="submit" class="btn btn-sm btn-neutro">Reativar</button>
+                    </form>
                     <form th:action="@{/usuario/baremas/{id}/excluir(id=${b.id})}"
                           method="post"
                           class="inline-form"
                           sec:authorize="hasRole('COORDENADOR')"
-                          onsubmit="return confirm('Tem certeza que deseja excluir este barema?');">
+                          th:data-nome="${b.nome}"
+                          onsubmit="return confirm('Excluir o barema “' + this.dataset.nome + '”? Se houver discentes ou atividades vinculados, ele não será excluído e você poderá inativá-lo.');">
                         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                        <button type="submit" class="btn btn-sm" style="background:#fee2e2;color:#991b1b;">Excluir</button>
+                        <button type="submit" class="btn btn-sm btn-perigo">Excluir</button>
                     </form>
                 </td>
             </tr>

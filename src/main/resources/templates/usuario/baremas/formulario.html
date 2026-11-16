@@ -5,6 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="${modo == 'novo'} ? 'Novo Barema' : 'Editar Barema'">Barema</title>
     <link rel="stylesheet" th:href="@{/css/main.css}">
+    <style>
+        .aviso-uso { background:#fffbeb; border:1px solid #fcd34d; color:#78350f; border-radius:6px;
+                     padding:.8rem 1rem; font-size:.86rem; margin-bottom:1.25rem; }
+        .aviso-uso p + p { margin-top:.4rem; }
+        .aviso-inativo { background:#f3f4f6; border:1px solid #d1d5db; color:#374151; border-radius:6px;
+                         padding:.6rem 1rem; font-size:.84rem; margin-bottom:1.25rem; }
+        .confirmacao { display:flex; gap:.55rem; align-items:flex-start; font-size:.86rem; color:#1f2937;
+                       background:#fff; border:1px solid #fcd34d; border-radius:6px; padding:.65rem .8rem;
+                       margin-bottom:1rem; }
+        .confirmacao input { margin-top:.25rem; width:1rem; height:1rem; flex-shrink:0; }
+    </style>
 </head>
 <body>
 
@@ -29,6 +40,25 @@
         </div>
 
         <div th:if="${erro}" class="alerta alerta-erro" th:text="${erro}"></div>
+
+        <div th:if="${modo == 'editar' and baremaAtivo != null and !baremaAtivo}" class="aviso-inativo">
+            Este barema está <strong>inativo</strong>: continua valendo para quem já o utiliza,
+            mas não é oferecido para novos vínculos.
+        </div>
+
+        <!-- Barema em uso: alerta antes de alterar (RF12) -->
+        <div th:if="${modo == 'editar' and uso != null and uso.emUso}" class="aviso-uso" role="note">
+            <p>
+                <strong>Barema em uso.</strong>
+                Ele está atribuído a <strong th:text="${uso.discentesVinculados}">0</strong> discente(s),
+                e as alterações passam a valer para todos eles — inclusive no cálculo das horas já registradas.
+            </p>
+            <p th:if="${uso.versionado}">
+                Como já há atividades validadas, a alteração será registrada no
+                <a th:href="@{/usuario/baremas/{id}/historico(id=${baremaId})}">histórico de versões</a>,
+                preservando as regras anteriores.
+            </p>
+        </div>
 
         <form th:action="${modo == 'novo'} ? @{/usuario/baremas} : @{/usuario/baremas/{id}(id=${baremaId})}"
               th:object="${form}"
@@ -79,6 +109,12 @@
                 <span class="campo-erro" th:if="${#fields.hasErrors('codImportacao')}"
                       th:errors="*{codImportacao}"></span>
             </div>
+
+            <label class="confirmacao" th:if="${modo == 'editar' and uso != null and uso.emUso}">
+                <input type="checkbox" name="confirmarAlteracao" value="true" required>
+                <span>Estou ciente de que este barema está em uso e de que a alteração vale para
+                    todos os discentes vinculados a ele.</span>
+            </label>
 
             <button type="submit" class="btn btn-primario btn-bloco"
                     th:text="${modo == 'novo'} ? 'Criar e configurar' : 'Salvar alterações'">

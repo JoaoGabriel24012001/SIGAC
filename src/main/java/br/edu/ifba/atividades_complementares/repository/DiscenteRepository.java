@@ -40,4 +40,15 @@ public interface DiscenteRepository extends JpaRepository<Discente, UUID> {
             ORDER BY d.nome ASC
             """)
     List<Discente> buscarPorTermo(@Param("termo") String termo);
+
+    /** Discentes vinculados ao barema. */
+    long countByBaremaId(UUID baremaId);
+
+    /** Quantidade de discentes por barema, para a listagem de baremas. */
+    @Query("""
+            SELECT d.barema.id, COUNT(d) FROM Discente d
+            WHERE d.barema IS NOT NULL
+            GROUP BY d.barema.id
+            """)
+    List<Object[]> contarPorBarema();
 }

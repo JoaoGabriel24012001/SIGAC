@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Não encontrado</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+</head>
+<body class="page-auth">
+<div class="auth-container">
+    <div class="auth-card">
+        <div class="auth-header">
+            <h1>404</h1>
+            <p th:text="${erro}">O conteúdo procurado não foi encontrado.</p>
+        </div>
+        <div class="auth-links">
+            <a th:href="@{/}">Voltar ao início</a>
+        </div>
+    </div>
+</div>
+</body>
+</html>

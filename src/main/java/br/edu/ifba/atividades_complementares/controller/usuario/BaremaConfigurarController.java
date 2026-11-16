@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,6 +26,7 @@ import br.edu.ifba.atividades_complementares.dto.request.UnidadeTipoAtividadeReq
 import br.edu.ifba.atividades_complementares.model.BaremaCategoria;
 import br.edu.ifba.atividades_complementares.model.BaremaSubcategoria;
 import br.edu.ifba.atividades_complementares.model.BaremaTipoAtividade;
+import br.edu.ifba.atividades_complementares.security.UsuarioDetails;
 import br.edu.ifba.atividades_complementares.service.BaremaConfiguracaoService;
 import br.edu.ifba.atividades_complementares.service.BaremaService;
 import br.edu.ifba.atividades_complementares.service.CategoriaService;
@@ -54,6 +56,8 @@ public class BaremaConfigurarController {
     @GetMapping
     public String exibir(@PathVariable UUID id, Model model) {
         model.addAttribute("barema", baremaService.buscarPorId(id));
+        // Discentes vinculados e versão atual: alerta e confirmação antes de alterar (RF12)
+        model.addAttribute("uso", baremaService.uso(id));
 
         var categorias = categoriaService.listarTodas();
         var subcategorias = subcategoriaService.listarTodas();
@@ -102,12 +106,13 @@ public class BaremaConfigurarController {
     @PostMapping("/salvar")
     @PreAuthorize("hasRole('COORDENADOR')")
     public String salvarConfiguracao(
+            @AuthenticationPrincipal UsuarioDetails details,
             @PathVariable UUID id,
             @ModelAttribute SalvarConfiguracaoRequest request,
             RedirectAttributes ra
     ) {
         try {
-            configuracaoService.salvarConfiguracao(id, request);
+            configuracaoService.salvarConfiguracao(id, request, details.getUsuario().getId());
             ra.addFlashAttribute("sucesso", "Configuração do barema salva com sucesso!");
         } catch (Exception ex) {
             ra.addFlashAttribute("erro", ex.getMessage());
@@ -120,12 +125,13 @@ public class BaremaConfigurarController {
     @PostMapping("/vinculos/categorias")
     @PreAuthorize("hasRole('COORDENADOR')")
     public String salvarVinculosCategorias(
+            @AuthenticationPrincipal UsuarioDetails details,
             @PathVariable UUID id,
             @ModelAttribute SalvarVinculosCategoriasRequest request,
             RedirectAttributes ra
     ) {
         try {
-            configuracaoService.salvarVinculosCategorias(id, request);
+            configuracaoService.salvarVinculosCategorias(id, request, details.getUsuario().getId());
             ra.addFlashAttribute("sucesso", "Vínculos de categorias salvos com sucesso!");
         } catch (Exception ex) {
             ra.addFlashAttribute("erro", ex.getMessage());
@@ -136,12 +142,13 @@ public class BaremaConfigurarController {
     @PostMapping("/vinculos/subcategorias")
     @PreAuthorize("hasRole('COORDENADOR')")
     public String salvarVinculosSubcategorias(
+            @AuthenticationPrincipal UsuarioDetails details,
             @PathVariable UUID id,
             @ModelAttribute SalvarVinculosSubcategoriasRequest request,
             RedirectAttributes ra
     ) {
         try {
-            configuracaoService.salvarVinculosSubcategorias(id, request);
+            configuracaoService.salvarVinculosSubcategorias(id, request, details.getUsuario().getId());
             ra.addFlashAttribute("sucesso", "Vínculos de subcategorias salvos com sucesso!");
         } catch (Exception ex) {
             ra.addFlashAttribute("erro", ex.getMessage());
@@ -152,12 +159,13 @@ public class BaremaConfigurarController {
     @PostMapping("/vinculos/tipos")
     @PreAuthorize("hasRole('COORDENADOR')")
     public String salvarVinculosTipos(
+            @AuthenticationPrincipal UsuarioDetails details,
             @PathVariable UUID id,
             @ModelAttribute SalvarVinculosTiposRequest request,
             RedirectAttributes ra
     ) {
         try {
-            configuracaoService.salvarVinculosTipos(id, request);
+            configuracaoService.salvarVinculosTipos(id, request, details.getUsuario().getId());
             ra.addFlashAttribute("sucesso", "Vínculos de tipos de atividade salvos com sucesso!");
         } catch (Exception ex) {
             ra.addFlashAttribute("erro", ex.getMessage());

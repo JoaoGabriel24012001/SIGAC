@@ -74,6 +74,14 @@ app:
     validade-minutos: 30
     max-pedidos-por-hora: 3
 
+  # Bloqueio temporário após tentativas de login sem sucesso (RF03).
+  # max-tentativas igual a 0 desliga o bloqueio.
+  seguranca:
+    login:
+      max-tentativas: ${APP_LOGIN_MAX_TENTATIVAS:5}
+      janela-minutos: ${APP_LOGIN_JANELA_MINUTOS:15}
+      bloqueio-minutos: ${APP_LOGIN_BLOQUEIO_MINUTOS:15}
+
 logging:
   level:
     br.edu.ifba.atividades_complementares: INFO

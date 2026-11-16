@@ -17,8 +17,14 @@ public interface BaremaConfiguracaoService {
 
     // ── Configuração única (tela de configurar barema) ──────────────────────
 
-    /** Salva categorias e tipos de uma vez; as subcategorias derivam dos tipos. */
-    void salvarConfiguracao(UUID baremaId, SalvarConfiguracaoRequest request);
+    /**
+     * Salva categorias e tipos de uma vez; as subcategorias derivam dos tipos.
+     *
+     * Barema atribuído a discentes só é alterado com a confirmação do
+     * pedido; barema com atividades validadas tem a alteração registrada no
+     * histórico de versões (RF12).
+     */
+    void salvarConfiguracao(UUID baremaId, SalvarConfiguracaoRequest request, UUID usuarioId);
 
     /** Categorias já configuradas no barema (para pré-preencher a tela). */
     List<CategoriaConfigForm> obterConfigCategorias(UUID baremaId);
@@ -28,11 +34,11 @@ public interface BaremaConfiguracaoService {
 
     // ── Vínculos individuais (fluxo anterior, mantido) ──────────────────────
 
-    void salvarVinculosCategorias(UUID baremaId, SalvarVinculosCategoriasRequest request);
+    void salvarVinculosCategorias(UUID baremaId, SalvarVinculosCategoriasRequest request, UUID usuarioId);
 
-    void salvarVinculosSubcategorias(UUID baremaId, SalvarVinculosSubcategoriasRequest request);
+    void salvarVinculosSubcategorias(UUID baremaId, SalvarVinculosSubcategoriasRequest request, UUID usuarioId);
 
-    void salvarVinculosTipos(UUID baremaId, SalvarVinculosTiposRequest request);
+    void salvarVinculosTipos(UUID baremaId, SalvarVinculosTiposRequest request, UUID usuarioId);
 
     List<BaremaCategoria> listarVinculosCategorias(UUID baremaId);
 

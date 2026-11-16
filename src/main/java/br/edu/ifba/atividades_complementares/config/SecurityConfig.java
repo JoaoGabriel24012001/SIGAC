@@ -1,20 +1,30 @@
 package br.edu.ifba.atividades_complementares.config;
 
+import java.util.Map;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.LockedException;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationFailureHandler;
+import org.springframework.security.web.authentication.ExceptionMappingAuthenticationFailureHandler;
 
+import br.edu.ifba.atividades_complementares.model.enums.TipoConta;
 import br.edu.ifba.atividades_complementares.security.DiscenteUserDetailsService;
+import br.edu.ifba.atividades_complementares.security.ProvedorAutenticacaoComBloqueio;
 import br.edu.ifba.atividades_complementares.security.UsuarioUserDetailsService;
+import br.edu.ifba.atividades_complementares.service.BloqueioLoginService;
 import lombok.RequiredArgsConstructor;
 
 @Configuration
@@ -25,6 +35,7 @@ public class SecurityConfig {
 
     private final DiscenteUserDetailsService discenteUserDetailsService;
     private final UsuarioUserDetailsService usuarioUserDetailsService;
+    private final BloqueioLoginService bloqueioLoginService;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -37,8 +48,7 @@ public class SecurityConfig {
     @Bean
     @Order(1)
     public SecurityFilterChain usuarioFilterChain(HttpSecurity http) throws Exception {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(usuarioUserDetailsService);
-        provider.setPasswordEncoder(passwordEncoder());
+        AuthenticationProvider provider = comBloqueio(usuarioUserDetailsService, TipoConta.USUARIO);
         AuthenticationManager authManager = new ProviderManager(provider);
 
         http
@@ -53,7 +63,7 @@ public class SecurityConfig {
                 .loginPage("/login/usuario")
                 .loginProcessingUrl("/login/usuario")
                 .defaultSuccessUrl("/usuario/dashboard", true)
-                .failureUrl("/login/usuario?erro=true")
+                .failureHandler(falhaDeLogin("/login/usuario"))
                 .usernameParameter("email")
                 .passwordParameter("senha")
             )
@@ -74,8 +84,7 @@ public class SecurityConfig {
     @Bean
     @Order(2)
     public SecurityFilterChain discenteFilterChain(HttpSecurity http) throws Exception {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(discenteUserDetailsService);
-        provider.setPasswordEncoder(passwordEncoder());
+        AuthenticationProvider provider = comBloqueio(discenteUserDetailsService, TipoConta.DISCENTE);
         AuthenticationManager authManager = new ProviderManager(provider);
 
         http
@@ -89,7 +98,7 @@ public class SecurityConfig {
                 .loginPage("/login/discente")
                 .loginProcessingUrl("/login/discente")
                 .defaultSuccessUrl("/discente/dashboard", true)
-                .failureUrl("/login/discente?erro=true")
+                .failureHandler(falhaDeLogin("/login/discente"))
                 .usernameParameter("email")
                 .passwordParameter("senha")
             )
@@ -119,6 +128,33 @@ public class SecurityConfig {
             );
 
         return http.build();
+    }
+
+    // -------------------------------------------------------
+    // Bloqueio temporário por tentativas malsucedidas (RF03)
+    // -------------------------------------------------------
+
+    /**
+     * Provedor de autenticação por e-mail e senha, envolvido pela contagem
+     * de tentativas: cada tela de login conta as suas separadamente.
+     */
+    private AuthenticationProvider comBloqueio(UserDetailsService userDetailsService, TipoConta tipoConta) {
+        DaoAuthenticationProvider dao = new DaoAuthenticationProvider(userDetailsService);
+        dao.setPasswordEncoder(passwordEncoder());
+        return new ProvedorAutenticacaoComBloqueio(dao, bloqueioLoginService, tipoConta);
+    }
+
+    /**
+     * Falha comum volta à tela com a mensagem genérica, que não revela se o
+     * e-mail existe; conta bloqueada volta com a mensagem específica.
+     */
+    private AuthenticationFailureHandler falhaDeLogin(String paginaLogin) {
+        ExceptionMappingAuthenticationFailureHandler handler =
+                new ExceptionMappingAuthenticationFailureHandler();
+        handler.setDefaultFailureUrl(paginaLogin + "?erro=true");
+        handler.setExceptionMappings(
+                Map.of(LockedException.class.getName(), paginaLogin + "?bloqueado=true"));
+        return handler;
     }
 
 }
