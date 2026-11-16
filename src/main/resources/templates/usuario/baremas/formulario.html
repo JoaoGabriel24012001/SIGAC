@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${modo == 'novo'} ? 'Novo Barema' : 'Editar Barema'">Barema</title>
+    <title th:text="${modo == 'novo'} ? 'Novo Barema — SIGAC' : 'Editar Barema — SIGAC'">Barema — SIGAC</title>
     <link rel="stylesheet" th:href="@{/css/main.css}">
     <style>
         .aviso-uso { background:#fffbeb; border:1px solid #fcd34d; color:#78350f; border-radius:6px;
@@ -21,7 +21,7 @@
 
 <header>
     <nav class="navbar">
-        <span class="navbar-marca">IFBA — Baremas</span>
+        <span class="navbar-marca">SIGAC — Baremas</span>
         <div class="navbar-usuario">
             <a th:href="@{/usuario/baremas}" class="btn btn-secundario btn-sm">Cancelar</a>
         </div>

@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Parecer de Atividades Complementares — IFBA</title>
+    <title>Parecer de Atividades Complementares — SIGAC</title>
     <style>
         /* Folha própria: o parecer é um documento, não uma tela do sistema.
            Formatado para impressão — o navegador gera o PDF pelo Ctrl+P. */
@@ -516,7 +516,7 @@
         </div>
 
         <div class="rodape" th:if="${parecer.parcial}">
-            Prévia gerada em
+            Prévia gerada pelo SIGAC em
             <span th:text="|${#temporals.format(parecer.emitidoEm, 'dd/MM/yyyy')} às ${#temporals.format(parecer.emitidoEm, 'HH:mm')}|">00/00</span>
             para acompanhamento da comissão avaliadora. Não substitui o parecer
             definitivo, emitido apenas ao final da análise, e por isso não possui
@@ -538,14 +538,15 @@
                 </div>
             </div>
             <p class="v-texto">
-                A validade deste documento pode ser conferida informando o código e a
-                data de emissão acima no endereço:<br>
+                A validade deste documento pode ser conferida no SIGAC, informando o
+                código e a data de emissão acima no endereço:<br>
                 <strong
                     th:text="${urlVerificacao} ?: 'http://localhost:8080/verificar-parecer'">/verificar-parecer</strong>
             </p>
             <p class="v-texto v-nota">
-                Documento gerado eletronicamente a partir dos registros e comprovantes
-                anexados pelo discente e analisados pela comissão avaliadora.
+                Documento gerado eletronicamente pelo SIGAC — Sistema Integrado de Gestão de Atividades Complementares —
+                a partir dos registros e comprovantes anexados pelo discente e analisados
+                pela comissão avaliadora.
                 Dispensa assinatura.
             </p>
         </div>

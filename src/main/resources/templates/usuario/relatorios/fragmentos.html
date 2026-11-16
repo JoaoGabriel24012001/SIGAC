@@ -5,7 +5,7 @@
 <!-- Barra superior comum aos relatórios -->
 <header th:fragment="navbar">
     <nav class="navbar">
-        <span class="navbar-marca">IFBA — Relatórios</span>
+        <span class="navbar-marca">SIGAC — Relatórios</span>
         <div class="navbar-usuario">
             <a th:href="@{/usuario/dashboard}" class="btn btn-secundario btn-sm">Voltar</a>
             <form th:action="@{/usuario/logout}" method="post" style="display:inline">
@@ -116,6 +116,7 @@
 </th:block>
 
 <footer th:fragment="rodape">
+    <p><strong>SIGAC</strong> &mdash; Sistema Integrado de Gestão de Atividades Complementares</p>
     <p>IFBA Campus Vitória da Conquista &mdash; Bacharelado em Sistemas de Informação</p>
 </footer>
 

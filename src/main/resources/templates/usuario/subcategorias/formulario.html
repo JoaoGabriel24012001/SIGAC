@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${modo == 'novo'} ? 'Nova Subcategoria' : 'Editar Subcategoria'">Subcategoria</title>
+    <title th:text="${modo == 'novo'} ? 'Nova Subcategoria — SIGAC' : 'Editar Subcategoria — SIGAC'">Subcategoria — SIGAC</title>
     <link rel="stylesheet" th:href="@{/css/main.css}">
 </head>
 <body>
 
 <header>
     <nav class="navbar">
-        <span class="navbar-marca">IFBA — Subcategorias</span>
+        <span class="navbar-marca">SIGAC — Subcategorias</span>
         <div class="navbar-usuario">
             <a th:href="@{/usuario/subcategorias}" class="btn btn-secundario btn-sm">Cancelar</a>
         </div>

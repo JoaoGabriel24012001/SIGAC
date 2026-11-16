@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Importar Discentes — IFBA</title>
+    <title>Importar Discentes — SIGAC</title>
     <link rel="stylesheet" th:href="@{/css/main.css}">
     <style>
         .upload-area { border: 2px dashed #cbd5e1; border-radius: 10px; padding: 2rem 1.5rem; text-align: center; background: #f9fafb; margin-bottom: 1rem; transition: border-color 0.15s, background 0.15s; }
@@ -26,7 +26,7 @@
 
 <header>
     <nav class="navbar">
-        <span class="navbar-marca">IFBA — Importar Discentes</span>
+        <span class="navbar-marca">SIGAC — Importar Discentes</span>
         <div class="navbar-usuario">
             <a th:href="@{/usuario/dashboard}" class="btn btn-secundario btn-sm">Voltar</a>
             <form th:action="@{/usuario/logout}" method="post" style="display:inline">
@@ -51,7 +51,7 @@
 
     <div class="info-banner">
         <strong>Sobre os modelos aceitos:</strong>
-        a plataforma reconhece automaticamente dois formatos de planilha.
+        o SIGAC reconhece automaticamente dois formatos de planilha.
         A ordem das colunas pode variar — o sistema identifica cada coluna pelo nome do cabeçalho.
     </div>
 

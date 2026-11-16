@@ -71,6 +71,28 @@ a:hover { text-decoration: underline; }
 .auth-header h1 { font-size: 1.75rem; color: #10551b; }
 .auth-header p  { color: #6b7280; margin-top: 0.25rem; }
 
+/* Identidade do SIGAC nas telas de acesso */
+.auth-header h1 { letter-spacing: 0.06em; }
+.auth-header .auth-nome { color: #374151; font-size: 0.9rem; line-height: 1.4; }
+.auth-header .auth-contexto { font-size: 0.8rem; }
+.auth-perfil {
+    display: inline-block;
+    margin-top: 0.75rem;
+    padding: 0.2rem 0.75rem;
+    border-radius: 20px;
+    background: #ecfdf3;
+    color: #10551b;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+.auth-marca {
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: #10551b;
+    margin-bottom: 0.35rem;
+}
+
 .auth-links {
     display: flex;
     flex-direction: column;
@@ -190,7 +212,9 @@ footer {
     text-align: center;
     padding: 1.5rem;
     font-size: 0.8rem;
-    color: #9ca3af;
+    color: #6b7280;
     border-top: 1px solid #e2e5ea;
     margin-top: 3rem;
 }
+
+footer p + p { margin-top: 0.15rem; }

@@ -4,14 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard — IFBA</title>
+    <title>Painel — SIGAC</title>
     <link rel="stylesheet" th:href="@{/css/main.css}">
 </head>
 <body>
 
 <header>
     <nav class="navbar">
-        <span class="navbar-marca">IFBA — Atividades Complementares</span>
+        <span class="navbar-marca">SIGAC — Painel</span>
         <div class="navbar-usuario">
             <span th:text="${usuario.nome}">Usuário</span>
             <span class="badge" th:text="${perfil}">PERFIL</span>
@@ -75,6 +75,7 @@
 </main>
 
 <footer>
+    <p><strong>SIGAC</strong> &mdash; Sistema Integrado de Gestão de Atividades Complementares</p>
     <p>IFBA Campus Vitória da Conquista &mdash; Bacharelado em Sistemas de Informação</p>
 </footer>
 

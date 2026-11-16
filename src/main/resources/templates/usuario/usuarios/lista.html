@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Usuários Institucionais — IFBA</title>
+    <title>Usuários Institucionais — SIGAC</title>
     <link rel="stylesheet" th:href="@{/css/main.css}">
     <style>
         .topo-pagina { display:flex; justify-content:space-between; align-items:flex-start;
@@ -106,7 +106,7 @@
 
 <header>
     <nav class="navbar">
-        <span class="navbar-marca">IFBA — Usuários Institucionais</span>
+        <span class="navbar-marca">SIGAC — Usuários Institucionais</span>
         <div class="navbar-usuario">
             <a th:href="@{/usuario/dashboard}" class="btn btn-secundario btn-sm">Voltar</a>
             <form th:action="@{/usuario/logout}" method="post" style="display:inline">
@@ -125,7 +125,7 @@
     <div class="topo-pagina">
         <div>
             <h2>Usuários institucionais</h2>
-            <p>Servidores com acesso à plataforma e suas atribuições.</p>
+            <p>Servidores com acesso ao SIGAC e suas atribuições.</p>
         </div>
         <a th:href="@{/usuario/cadastro}" class="btn btn-primario">Cadastrar usuário</a>
     </div>
@@ -304,6 +304,7 @@
 </div>
 
 <footer>
+    <p><strong>SIGAC</strong> &mdash; Sistema Integrado de Gestão de Atividades Complementares</p>
     <p>IFBA Campus Vitória da Conquista &mdash; Bacharelado em Sistemas de Informação</p>
 </footer>
 

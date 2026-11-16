@@ -171,8 +171,8 @@ public class RecuperacaoSenhaServiceImpl implements RecuperacaoSenhaService {
                 "Redefinição de senha",
                 "Olá, " + escapar(primeiroNome(nome)) + ",",
                 List.of(
-                        "Recebemos um pedido para redefinir a senha da sua conta na "
-                                + "plataforma de atividades complementares.",
+                        "Recebemos um pedido para redefinir a senha da sua conta no SIGAC, "
+                                + "o sistema de atividades complementares do IFBA.",
                         "O link abaixo vale por " + validadeMinutos
                                 + " minutos e pode ser usado uma única vez."
                 ),

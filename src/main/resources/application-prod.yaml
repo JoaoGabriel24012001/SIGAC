@@ -67,7 +67,7 @@ app:
   email:
     habilitado: ${APP_EMAIL_HABILITADO:false}
     remetente: ${MAIL_USERNAME:}
-    nome-remetente: IFBA - Atividades Complementares
+    nome-remetente: SIGAC - IFBA
     processar-fila: true
     intervalo-ms: 30000
     atraso-inicial-ms: 15000
