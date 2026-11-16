@@ -62,6 +62,8 @@
         .btn-limpar:hover { background:#f3f4f6; color:#374151; }
         .filtro-info { font-size:.78rem; color:#6b7280; margin:-.3rem 0 .8rem; }
         .filtro-info strong { color:#1a3a6b; }
+        .filtro-info .aviso-periodo { color:#b91c1c; }
+        .filtro-campo.filtro-data { flex:0 1 170px; }
 
         .secao-titulo { display:flex; align-items:baseline; gap:.5rem; margin:1.5rem 0 .8rem; }
         .secao-titulo h3 { font-size:1rem; color:#1a3a6b; margin:0; }
@@ -302,8 +304,19 @@
                 <option value="">Todas</option>
                 <option value="PENDENTE">Pendente de análise</option>
                 <option value="APROVADA">Aprovada</option>
+                <option value="DEVOLVIDA">Devolvida para correção</option>
                 <option value="REJEITADA">Rejeitada</option>
             </select>
+        </div>
+        <!-- Período de realização (RF08): mostra as atividades cujo período
+             tem algum dia dentro do intervalo escolhido -->
+        <div class="filtro-campo filtro-data">
+            <label for="f-de">Realizada a partir de</label>
+            <input type="date" id="f-de">
+        </div>
+        <div class="filtro-campo filtro-data">
+            <label for="f-ate">Realizada até</label>
+            <input type="date" id="f-ate">
         </div>
         <button type="button" class="btn-limpar" id="limpar">Limpar</button>
     </div>
@@ -318,7 +331,9 @@
 
     <div th:each="r : ${registros}" class="registro"
          th:attr="data-cat=${r.categoriaNome}, data-status=${r.status},
-                  data-texto=${#strings.toLowerCase(r.descricao + ' ' + r.tipoDescricao)}">
+                  data-texto=${#strings.toLowerCase(r.descricao + ' ' + r.tipoDescricao)},
+                  data-inicio=${#temporals.format(r.dataInicio, 'yyyy-MM-dd')},
+                  data-fim=${r.dataFim != null ? #temporals.format(r.dataFim, 'yyyy-MM-dd') : #temporals.format(r.dataInicio, 'yyyy-MM-dd')}">
         <div class="registro-topo">
             <div class="registro-corpo">
                 <span class="registro-badge" th:text="${r.breadcrumb}">Categoria</span>
@@ -399,6 +414,7 @@
 (function () {
   const $ = s => document.querySelector(s);
   const busca = $('#f-busca'), cat = $('#f-cat'), status = $('#f-status');
+  const de = $('#f-de'), ate = $('#f-ate');
   const info = $('#info'), vazio = $('#sem-resultado');
   if (!busca) return;
 
@@ -415,24 +431,40 @@
   cat.innerHTML = '<option value="">Todas as categorias</option>'
     + categorias.map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('');
 
+  // As datas estão no formato AAAA-MM-DD, que pode ser comparado como texto.
+  // Uma atividade entra no filtro quando o seu período (início a fim) tem
+  // algum dia dentro do intervalo escolhido.
+  function noPeriodo(c, inicio, fim) {
+    const ini = c.dataset.inicio || '', term = c.dataset.fim || ini;
+    if (inicio && term < inicio) return false;
+    if (fim && ini > fim) return false;
+    return true;
+  }
+
   function aplicar() {
     const t = busca.value.trim().toLowerCase();
+    const periodoInvalido = de.value && ate.value && de.value > ate.value;
     let visiveis = 0;
     cartoes.forEach(c => {
       const ok = (!t || (c.dataset.texto || '').includes(t))
               && (!cat.value || c.dataset.cat === cat.value)
-              && (!status.value || c.dataset.status === status.value);
+              && (!status.value || c.dataset.status === status.value)
+              && (periodoInvalido || noPeriodo(c, de.value, ate.value));
       c.style.display = ok ? '' : 'none';
       if (ok) visiveis++;
     });
     vazio.style.display = visiveis === 0 ? '' : 'none';
     info.innerHTML = '<strong>' + visiveis + '</strong> de <strong>' + cartoes.length
-      + '</strong> atividade(s) exibida(s)';
+      + '</strong> atividade(s) exibida(s)'
+      + (periodoInvalido
+          ? ' <span class="aviso-periodo">— a data inicial do período é posterior à final; '
+            + 'o filtro de período foi desconsiderado.</span>'
+          : '');
   }
 
-  [busca, cat, status].forEach(el => el.addEventListener('input', aplicar));
+  [busca, cat, status, de, ate].forEach(el => el.addEventListener('input', aplicar));
   $('#limpar').addEventListener('click', () => {
-    busca.value = ''; cat.value = ''; status.value = ''; aplicar();
+    busca.value = ''; cat.value = ''; status.value = ''; de.value = ''; ate.value = ''; aplicar();
   });
   aplicar();
 })();
