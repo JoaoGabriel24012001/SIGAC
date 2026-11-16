@@ -1,13 +1,5 @@
 # ============================================================================
-# Configuração padrão — ESTE ARQUIVO VAI PARA O REPOSITÓRIO.
-#
-# Nenhum segredo aqui. Tudo que varia entre máquinas e ambientes vem de
-# variável de ambiente, com um valor padrão que serve para desenvolvimento
-# local (RNF24).
-#
-# Para sobrescrever na sua máquina sem tocar neste arquivo, crie
-# src/main/resources/application-local.yaml — ele está no .gitignore — e
-# rode com SPRING_PROFILES_ACTIVE=local.
+# Configuração padrão 
 # ============================================================================
 
 spring:
@@ -75,8 +67,6 @@ app:
     validade-minutos: 30
     max-pedidos-por-hora: 3
 
-  # Bloqueio temporário após tentativas de login sem sucesso (RF03).
-  # max-tentativas igual a 0 desliga o bloqueio.
   seguranca:
     login:
       max-tentativas: ${APP_LOGIN_MAX_TENTATIVAS:5}
