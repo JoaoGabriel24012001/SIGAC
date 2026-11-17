@@ -552,13 +552,13 @@
                   style="font-weight:400;color:#6b7280;">(opcional)</span></label>
               <input type="date" id="modal-data-fim" name="dataFim">
             </div>
-            <span class="ajuda" style="display:block; margin:-.5rem 0 .9rem;
-              font-size:.73rem; color:#92400e;" th:if="${dataMatricula}">
-              Sua matrícula no curso é de
-              <strong th:text="${#temporals.format(dataMatricula, 'dd/MM/yyyy')}">00/00/0000</strong>.
-              Atividades anteriores a essa data não podem ser registradas.
-            </span>
           </div>
+          <span class="ajuda" style="display:block; margin:-.5rem 0 .9rem;
+            font-size:.73rem; color:#92400e;" th:if="${dataMatricula}">
+            Sua matrícula no curso é de
+            <strong th:text="${#temporals.format(dataMatricula, 'dd/MM/yyyy')}">00/00/0000</strong>.
+            Atividades anteriores a essa data não podem ser registradas.
+          </span>
           <span class="ajuda" style="display:block; margin:-.5rem 0 .9rem; font-size:.73rem; color:#6b7280;">
             Preencha o término apenas se a atividade se estendeu por um período.
             Para atividades de um dia só, informe apenas o início.

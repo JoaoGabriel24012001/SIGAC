@@ -206,6 +206,19 @@ a:hover { text-decoration: underline; }
 }
 
 /* =============================================
+   Janelas modais
+   ============================================= */
+/* A janela nunca passa da altura visível da tela: o topo e os botões ficam
+   sempre à vista e só o conteúdo do meio rola. Vale também quando um
+   formulário envolve as três partes (topo, corpo e ações). A unidade dvh
+   desconta as barras do navegador no celular; vh fica como alternativa
+   para navegadores antigos. */
+.modal-fundo > .modal { max-height: 90vh; max-height: 90dvh; }
+.modal > form { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.modal-topo, .modal-acoes { flex-shrink: 0; }
+.modal-corpo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+
+/* =============================================
    Footer
    ============================================= */
 footer {
