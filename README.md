@@ -35,6 +35,18 @@ Java 25, Spring Boot 4 (Spring MVC, Spring Security, Spring Data JPA),
 Thymeleaf, PostgreSQL, Apache POI, JUnit e Mockito. Publicação em contêiner
 Docker (Render) com banco no Neon.
 
+## Documentação
+
+A pasta [`docs`](docs) reúne os artefatos de engenharia produzidos no TCC:
+
+- [Documento de Especificação de Requisitos](docs/documento-de-requisitos.pdf):
+  requisitos funcionais e não funcionais, com prioridades e regras de negócio.
+- [Documento de Arquitetura](docs/documento-de-arquitetura.pdf): visão da
+  arquitetura e registros de decisão arquitetural (ADR).
+- [Quadro do Trello](docs/quadro-trello.xlsx): backlog do produto organizado
+  em épicos, com a prioridade e a situação de cada item e o histórico do
+  quadro.
+
 ## Executar localmente
 
 1. Crie um banco PostgreSQL. A aplicação **valida** o esquema ao iniciar
